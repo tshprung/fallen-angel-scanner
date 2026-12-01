@@ -1,6 +1,7 @@
 {
   "months": {
-    "2026-11": 1683504
+    "2026-11": 1683504,
+    "2026-12": 248875
   },
   "days": {
     "2026-11-23": [
@@ -22,6 +23,9 @@
       "LCID",
       "RKLB",
       "SMTC"
+    ],
+    "2026-12-01": [
+      "APLD"
     ]
   },
   "note": "Conservative USD 0.50 opening allowance used for earlier November recovery pilots. Values are USD millionths.",
@@ -48,6 +52,7 @@
     "03133693f091f803bae456b35bd4c6d22a8f6f71137d5c7fbab049dff5472c61": "2026-11-28",
     "beb4cebbb395f9992306feb092a0a7a02757d4ac354e94a1d1ef418e99b0891f": "2026-11-28",
     "f0a6a0c32ddf2fe13adc27687f014b9e51f8f2bf1b902ef2a0e89836044c6aec": "2026-11-28",
-    "50dd09f303950d1e213b3a3a79040a87c2671c66ca80955e1503d910466f9cc1": "2026-11-28"
+    "50dd09f303950d1e213b3a3a79040a87c2671c66ca80955e1503d910466f9cc1": "2026-11-28",
+    "116f1b129f93b70ec2f3f58b28175df34ab5971641bc506ff717e38e65262aa4": "2026-12-01"
   }
 }
