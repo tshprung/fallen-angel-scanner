@@ -19,7 +19,7 @@ from fallen_angel_scanner import (debt_filter_applies, is_biotechnology_company,
                                  not_penny_delist_risk, passes_avg_dollar_liquidity,
                                  profitability_signals, should_exclude_for_leverage)
 from recovery_prices import (NY, SECTOR_FUNDS, bounce_status, collect, distribution_adjusted_close,
-                             drop_events, fetch_daily, historical_reference, read_bars)
+                             drop_events, fetch_daily, historical_reference, pre_drop_median, read_bars)
 from review_holds import load_review_holds
 from tickers_config import get_min_market_cap_usd
 from paper_sessions import next_paper_session
@@ -137,6 +137,8 @@ def scan(directory, cache, state, now, profile=fetch_profile):
     # Refresh previously alerted prices while waiting for a filing; retire old episodes.
     for key,event in list(watch.items()):
         ticker=event["ticker"]
+        event["stable_reference"] = None
+        event["baseline_to_peak"] = None
         if (end-date.fromisoformat(event["day"])).days>45:
             del watch[key]
         elif ticker in failures or ticker not in symbols:
@@ -147,10 +149,12 @@ def scan(directory, cache, state, now, profile=fetch_profile):
             if bars.index[-1]==calendar[-1]:
                 adjusted = distribution_adjusted_close(bars)
                 reference = adjusted.get(pd.Timestamp(event["peak_day"]))
+                baseline = pre_drop_median(adjusted, calendar, event["peak_day"])
                 event.update(latest_close=float(bars.Close.iloc[-1]),latest_day=end.isoformat(),
+                             stable_reference=baseline, baseline_to_peak=baseline/reference if baseline else None,
                              latest_reference=float(reference) if pd.notna(reference) and reference > 0 else None,
                              chart=bounce_status(bars,calendar,event["day"]))
-    missing = [e for e in watch.values() if e.get("latest_close") and "baseline_to_peak" not in (e.get("long_history") or {})]
+    missing = [e for e in watch.values() if e.get("latest_close") and not e.get("long_history")]
     if missing:
         def history(ticker):
             try:
@@ -169,10 +173,6 @@ def scan(directory, cache, state, now, profile=fetch_profile):
                         e["long_history"] = historical_reference(bars, benchmark.index, e)
                     except (ValueError, KeyError, IndexError):
                         e["long_history"] = None
-    for event in watch.values():
-        scale = (event.get("long_history") or {}).get("baseline_to_peak")
-        reference = event.get("latest_reference")
-        event["stable_reference"] = reference * scale if reference and scale and event.get("latest_close") else None
     state["last_scan"]=end.isoformat()
     coverage=dict(date=end.isoformat(), universe_date=universe["started_at"][:10], requested=len(symbols),
                   gaps={s:e for s,e in failures.items() if s in symbols}, raw_crossings=len(positives))
@@ -181,7 +181,7 @@ def scan(directory, cache, state, now, profile=fetch_profile):
 
 def ranked(events):
     def priority(e):
-        price, reference = e.get("latest_close"), e.get("latest_reference")
+        price, reference = e.get("latest_close"), e.get("stable_reference")
         meets_goal = bool(price and reference and reference >= price * 1.4)
         sessions = e.get("near_reference_sessions")
         history = e.get("long_history") or {}
@@ -275,7 +275,7 @@ def compose_digest(directory, now):
             del companies[ticker]
     count = len(companies)
     subject = f"Recovery watch | {count} {'company' if count == 1 else 'companies'} | {session}"
-    parts = ["<p>Potential gain to the established pre-drop median. Recovery unverified.</p>"]
+    parts = ["<p>Potential gain to the three-month pre-drop median. A temporary cause still needs evidence.</p>"]
     for ticker, event in companies.items():
         price, reference = event.get("latest_close"), event.get("stable_reference")
         if "quote" in event:
@@ -292,7 +292,7 @@ def compose_digest(directory, now):
         comparison = event.get("business_summary")
         if comparison:
             parts.append(f"<p><b>{escape(ticker)} {upside}</b> · {escape(status)}. "
-                         f"{escape(comparison['business_change'])} Risk: {escape(comparison['risk'])} "
+                         f"{escape(comparison['business_change'])} {escape(comparison.get('issue_outlook','Duration unknown.'))} Risk: {escape(comparison['risk'])} "
                          f"Watch: {escape(comparison['checkpoint'])}</p>")
         else:
             parts.append(f"<p><b>{escape(ticker)} {upside}</b> · {escape(status)}. {escape(summary)} {level}</p>")

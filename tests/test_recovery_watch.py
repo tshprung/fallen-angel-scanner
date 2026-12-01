@@ -8,7 +8,7 @@ import pytest
 
 import recovery_followup as research
 import recovery_watch as watch
-from recovery_prices import bounce_status, drop_events, historical_reference
+from recovery_prices import bounce_status, drop_events, historical_reference, pre_drop_median
 from sec_filings import SourceUnavailable
 
 NOW = datetime(2026,11,23,15,tzinfo=timezone.utc)
@@ -79,23 +79,19 @@ def test_history_counts_only_complete_pre_drop_year():
         assert event["near_reference_sessions"] is None
 
 
-@pytest.mark.parametrize("monthly,qualified", [
-    ([80.]*36, True),
-    ([40.]*24+[100.]*12, False),
-    ([100.]*12+[88.]*12+[77.]*12, False),
-    ([80.]*12, False),
+@pytest.mark.parametrize("closes,qualified", [
+    ([80.]*63, True),
+    ([40.]*100+[80.]*63, True),
+    ([80.]*62, False),
+    ([80.]*62+[100.], False),
+    ([80.]*31+[float("nan")]+[80.]*31, False),
+    ([87.]*12+[80.]*39+[73.]*12, False),
 ])
-def test_stable_baseline_controls_alerts(monthly,qualified):
-    dates=pd.bdate_range("2020-01-01","2025-02-10")
-    sample=pd.period_range(end="2025-01",periods=len(monthly),freq="M")
-    values=pd.Series(monthly,index=sample)
-    prices=values.reindex(dates.to_period("M")).set_axis(dates).dropna()
-    prices.loc[dates[-1]]=100.
-    history=historical_reference(bars(prices.tolist(),start=prices.index[0]).set_axis(prices.index),
-                                 dates,{"peak_day":"2025-02-10"})
-    ratio=history["baseline_to_peak"]
-    assert (ratio is not None)==qualified
-    e=dict(nvda(),latest_close=55.,latest_reference=100.,stable_reference=100*ratio if ratio else None)
+def test_stable_baseline_controls_alerts(closes,qualified):
+    prices=bars(closes+[55.]*10).Close
+    median=pre_drop_median(prices,prices.index,prices.index[-11])
+    assert median == (80. if qualified else None)
+    e=dict(nvda(),latest_close=55.,stable_reference=median)
     assert bool(watch.early_batch({"watch":{"event":e}}, "2026-11-23"))==qualified
     e["latest_close"]=65.
     assert not watch.early_batch({"watch":{"event":e}}, "2026-11-23")
@@ -203,7 +199,7 @@ def test_monthly_reservation_and_three_daily_issuers():
 @pytest.mark.parametrize("complete",[True,False])
 def test_business_comparison_reaches_digest_or_research_hold(monkeypatch,tmp_path,complete):
     event=nvda()
-    summary={"business_change":"Sales doubled.","risk":"New factories require debt.","checkpoint":"Watch factory deliveries."}
+    summary={"business_change":"Sales doubled.","issue_outlook":"Duration unknown.","risk":"New factories require debt.","checkpoint":"Watch factory deliveries."}
     if not complete:
         del summary["risk"]
     monkeypatch.setattr(research,"Wallet",lambda:object())

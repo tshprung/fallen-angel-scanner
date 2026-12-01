@@ -89,21 +89,24 @@ def historical_reference(bars, calendar, event):
         return None
     near = prices.between(.9*adjusted.at[peak], 1.1*adjusted.at[peak])
     blocks = (len(periods)-len(near)+np.arange(len(near)))//12
-    result = {"months":len(near), "near":int(near.sum()), "years_with_three":int((near.groupby(blocks).sum()>=3).sum()),
-              "baseline_to_peak":None}
-    if len(prices) < 24:
-        return result
-    recent = prices.iloc[-12:]
-    baseline = recent.median()
-    in_range = prices.between(.85 * baseline, 1.15 * baseline)
-    earlier = in_range.iloc[:-12].rolling(12).sum()
-    falling = recent.iloc[-3:].median() < .85 * recent.iloc[:3].median()
-    if len(prices) >= 36:
-        prior = prices.iloc[-24:-12].median()
-        falling |= baseline < .90 * prior and prior < .90 * prices.iloc[-36:-24].median()
-    if in_range.iloc[-12:].sum() >= 8 and earlier.max() >= 6 and not falling:
-        result["baseline_to_peak"] = float(baseline / adjusted.at[peak])
-    return result
+    return {"months":len(near), "near":int(near.sum()), "years_with_three":int((near.groupby(blocks).sum()>=3).sum())}
+
+
+def pre_drop_median(adjusted, calendar, peak_day):
+    """Three months of completed, comparable closes ending at the start of the fall."""
+    peak = pd.Timestamp(peak_day)
+    window = calendar[calendar <= peak][-63:]
+    if len(window) != 63 or window[-1] != peak:
+        return None
+    closes = adjusted.reindex(window)
+    if not (np.isfinite(closes) & (closes > 0)).all():
+        return None
+    median = float(closes.median())
+    near = closes.between(.9 * median, 1.1 * median)
+    drift = closes.iloc[-10:].median() / closes.iloc[:10].median() - 1
+    if near.sum() < 51 or not near.iloc[-1] or abs(drift) > .10:
+        return None
+    return median
 
 def current_quote(symbol, now):
     """Timestamped regular or extended-hours print; refuse a stale historical 'current' price."""

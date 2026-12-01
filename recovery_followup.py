@@ -31,6 +31,7 @@ announcements and forecasts. Explain whether old prices describe a different bus
 profitability per share supports the new expectations. Explicitly flag missing evidence. This packet does not
 establish why the price fell during the specified alert window. Do not attribute the move to an event or
 imply an earlier disclosure caused it. Distinguish reported operating results from management guidance.
+Assess whether a disclosed setback is time-limited or persistent. Give dated evidence; otherwise say unknown.
 Name a concrete checkpoint for recovery in 6–12 months, what would invalidate it and any missing evidence.
 Price and upside are calculated by code. Never state stock prices, price targets, return probabilities or
 buy/sell instructions. A 40% return requires its own valuation evidence. Do not imply safety or guaranteed survival."""
@@ -84,7 +85,7 @@ def model_call(model, prompt, ticker, wallet, fingerprint):
     payload={"model":model,"instructions":INSTRUCTIONS,"input":prompt,"service_tier":"flex",
              "max_output_tokens":MAX_OUTPUT,"reasoning":{"effort":"low"},"store":False}
     if model == REVIEW_MODEL:
-        fields = ["business_change", "risk", "checkpoint"]
+        fields = ["business_change", "issue_outlook", "risk", "checkpoint"]
         payload["text"] = {"format":{"type":"json_schema","name":"recovery_summary","strict":True,
                             "schema":{"type":"object","properties":{k:{"type":"string"} for k in fields},
                                       "required":fields,"additionalProperties":False}}}
@@ -210,7 +211,7 @@ def refresh(event,now):
             quote={"price":float(bars.Close.iloc[-1]),"at":str(last)+" US regular close"}
         adjusted=distribution_adjusted_close(bars)
         quote["reference"]=event["reference"]*float(adjusted.at[d])/event["close"]
-        scale=(event.get("long_history") or {}).get("baseline_to_peak")
+        scale=event.get("baseline_to_peak")
         quote["stable_reference"]=quote["reference"]*scale if scale else None
         return quote
     except (requests.RequestException,ValueError,TypeError,IndexError,KeyError):
@@ -238,14 +239,15 @@ def followup(state,now):
             prompt=f"Ticker {e['ticker']}. {window} Research cutoff {now.isoformat()}.\n"+packet
             wallet=Wallet()
             draft=model_call(MODEL,prompt,e["ticker"],wallet,fingerprint)
-            answer=model_call(REVIEW_MODEL,prompt+"\nAudit against the filings. Return three short fields, at most "
+            answer=model_call(REVIEW_MODEL,prompt+"\nAudit against the filings. Return four short fields, at most "
                               "12 words each. business_change: what materially changed versus the earlier business, "
                               "using a comparable result or delivered milestone; identify forecasts as such. "
-                              "risk: biggest financing, dilution, or earnings risk. checkpoint: measurable evidence "
+                              "issue_outlook: dated evidence that a disclosed setback may resolve or persist; "
+                              "say 'Duration unknown' if timing is unsupported. risk: biggest financing, dilution, or earnings risk. checkpoint: measurable evidence "
                               "needed to justify higher expectations within 12 months. Say unknown if unsupported. "
                               "Never infer what caused a market move or estimate rebound odds. Draft:\n"+draft,e["ticker"],wallet,fingerprint)
             parsed=json.loads(answer)
-            fields=("business_change","risk","checkpoint")
+            fields=("business_change","issue_outlook","risk","checkpoint")
             if not isinstance(parsed,dict) or not all(isinstance(parsed.get(k),str) and parsed[k].strip() for k in fields):
                 raise SourceUnavailable("Business comparison incomplete")
             business_summary={k:" ".join(parsed[k].split()) for k in fields}
