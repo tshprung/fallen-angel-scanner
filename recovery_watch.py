@@ -150,7 +150,7 @@ def scan(directory, cache, state, now, profile=fetch_profile):
                 event.update(latest_close=float(bars.Close.iloc[-1]),latest_day=end.isoformat(),
                              latest_reference=float(reference) if pd.notna(reference) and reference > 0 else None,
                              chart=bounce_status(bars,calendar,event["day"]))
-    missing = [e for e in watch.values() if e.get("latest_close") and not e.get("long_history")]
+    missing = [e for e in watch.values() if e.get("latest_close") and "baseline_to_peak" not in (e.get("long_history") or {})]
     if missing:
         def history(ticker):
             try:
@@ -169,6 +169,10 @@ def scan(directory, cache, state, now, profile=fetch_profile):
                         e["long_history"] = historical_reference(bars, benchmark.index, e)
                     except (ValueError, KeyError, IndexError):
                         e["long_history"] = None
+    for event in watch.values():
+        scale = (event.get("long_history") or {}).get("baseline_to_peak")
+        reference = event.get("latest_reference")
+        event["stable_reference"] = reference * scale if reference and scale and event.get("latest_close") else None
     state["last_scan"]=end.isoformat()
     coverage=dict(date=end.isoformat(), universe_date=universe["started_at"][:10], requested=len(symbols),
                   gaps={s:e for s,e in failures.items() if s in symbols}, raw_crossings=len(positives))
@@ -205,13 +209,18 @@ def early_batch(state, day):
     for event in latest.values():
         if event["day"] <= state.get("preview_through", ""):
             continue
-        if event["key"] in seen or not event.get("latest_close"):
+        if event["key"] in seen or not meets_recovery_goal(event):
             continue
         if event["ticker"] not in audience and len(audience)>=MAX_SHORTLIST:
             continue
         rows.append(event)
         audience.add(event["ticker"])
     return rows[:MAX_SHORTLIST]
+
+
+def meets_recovery_goal(event):
+    baseline, close = event.get("stable_reference"), event.get("latest_close")
+    return bool(baseline and close and baseline >= 1.4 * close)
 
 def money(v):
     return f"${v:,.2f}"
@@ -220,23 +229,23 @@ def compose(directory, kind, rows, coverage, now):
     subject=f"Recovery watch | {len(rows)} " + ("price alerts" if kind=="early" else "research updates")
     parts=[f"<h1>{escape(subject)}</h1>",
            f"<p>{coverage['date']} US close · {coverage['requested']} symbols · {len(coverage['gaps'])} data gaps. "
-           "Upside assumes a return to the old price. Cause of the drops unverified.</p>"]
+           "Upside assumes a return to the pre-drop median. Cause of the drops unverified.</p>"]
     for e in rows:
         early = kind == "early"
         status = e.get("status") or ("Research hold" if e.get("hold") else "Research pending")
         parts.append(f"<h2>{escape(e['ticker'])} · {escape(e['name'])}</h2><p><b>{escape(status)}</b></p>")
         quote = e.get("quote")
-        if early and e.get("latest_close") and e.get("latest_reference"):
-            quote = {"price": e["latest_close"], "reference": e["latest_reference"], "at": e["latest_day"]+" close"}
-        if quote:
-            price, reference = quote["price"], quote["reference"]
+        if early and e.get("latest_close") and e.get("stable_reference"):
+            quote = {"price": e["latest_close"], "stable_reference": e["stable_reference"], "at": e["latest_day"]+" close"}
+        if quote and quote.get("stable_reference"):
+            price, reference = quote["price"], quote["stable_reference"]
             gain = 100*(reference/price-1)
-            parts.append(f"<p>{money(price)} ({escape(quote['at'])}) → old price {money(reference)} "
+            parts.append(f"<p>{money(price)} ({escape(quote['at'])}) → pre-drop median {money(reference)} "
                          f"(<b>{gain:+.1f}%</b>). A 40% gain requires {money(price*1.4)}.</p>")
         else:
             parts.append("<p>Current upside unverified.</p>")
         sessions = e.get("near_reference_sessions")
-        history = (f"{sessions}/252 earlier closes within 10% of the old price."
+        history = (f"{sessions}/252 earlier closes within 10% of the pre-drop peak."
                    if sessions is not None else "Prior-year trading history incomplete or unverified.")
         peer = (f" vs {escape(e['peer'])} {e['peer_move']:+.1f}%" if e.get("peer_move") is not None else "")
         if e.get("first_trade_year"):
@@ -259,21 +268,25 @@ def compose_digest(directory, now):
         for event in report["rows"]:
             companies[event["ticker"]] = event
     session = json.loads((directory / "coverage.json").read_text(encoding="utf-8"))["date"]
+    # A follow-up quote can arrive after a rally has already used up the upside.
+    for ticker, event in list(companies.items()):
+        quote = event.get("quote") or {}
+        if quote.get("stable_reference") and quote["stable_reference"] < 1.4 * quote["price"]:
+            del companies[ticker]
     count = len(companies)
     subject = f"Recovery watch | {count} {'company' if count == 1 else 'companies'} | {session}"
-    parts = ["<p>Percentages assume a return to the old price. Selloff causes and rebound odds unverified.</p>"]
+    parts = ["<p>Potential gain to the established pre-drop median. Recovery unverified.</p>"]
     for ticker, event in companies.items():
-        price, reference = event.get("latest_close"), event.get("latest_reference")
+        price, reference = event.get("latest_close"), event.get("stable_reference")
         if "quote" in event:
             quote = event["quote"] or {}
-            price, reference = quote.get("price"), quote.get("reference")
+            price, reference = quote.get("price"), quote.get("stable_reference")
         upside = f"{100*(reference/price-1):+.1f}%" if price and reference else "upside unknown"
         status = event.get("status") or ("Research hold" if event.get("hold") else "Research pending")
         note = (event.get("brief") or event.get("hold") or "").strip().splitlines()
         summary = note[0] if note and len(note[0].split()) <= 24 else ""
-        history = event.get("long_history")
-        if history:
-            level = f"Old price ±10% at {history['near']}/{history['months']} month ends."
+        if reference:
+            level = f"Pre-drop median {money(reference)}."
         else:
             level = "Long-term price history unverified."
         comparison = event.get("business_summary")
@@ -318,7 +331,7 @@ def main():
         if args.repeat_preview and state.get("audience",{}).get(day):
             audience=set(state["audience"][day])
             repeat=[e for e in ranked(state["watch"].values()) if e["ticker"] in audience
-                    and e["key"] in state.get("early_seen",[]) and e.get("latest_close")]
+                    and e["key"] in state.get("early_seen",[]) and meets_recovery_goal(e)]
             by_ticker={e["ticker"]:e for e in reversed(ranked(rows+repeat))}
             rows=ranked(by_ticker.values())[:MAX_SHORTLIST]
         compose(args.out,"early",rows,coverage,now)

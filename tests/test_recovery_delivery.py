@@ -35,7 +35,7 @@ def test_partial_scan_is_still_due_until_delivery_completes(tmp_path):
 
 
 def test_preview_backlog_does_not_fill_first_live_email():
-    event = dict(cap=10, latest_close=10, ticker="OLD", day="2026-11-19", key="old")
+    event = dict(cap=10, latest_close=10, stable_reference=15, ticker="OLD", day="2026-11-19", key="old")
     fresh = dict(event, ticker="NEW", day="2026-11-23", key="new")
     state = {"preview_through":"2026-11-20", "watch":{"old":event,"new":fresh}}
     assert early_batch(state,"2026-11-23") == [fresh]

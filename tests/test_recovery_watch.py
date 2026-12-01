@@ -23,7 +23,7 @@ def nvda():
     h=bars(NVDA)
     e,=drop_events(h,h.index,h.index[0])
     return dict(e,ticker="NVDA",key="NVDA@"+e["day"],cap=1e12,name="NVIDIA",peer="SOXX",peer_move=None,
-                latest_day=e["day"],latest_close=e["close"],hold=None)
+                latest_day=e["day"],latest_close=e["close"],stable_reference=180.,hold=None)
 
 def preview(tmp_path,kind,rows):
     watch.compose(tmp_path,kind,rows,{"date":"2026-11-20","universe_date":"2026-11-12","requested":1,"gaps":{}},NOW)
@@ -37,9 +37,9 @@ def test_nvda_replay_and_email(tmp_path):
     assert (e["day"],e["peak_day"],e["drop"])==("2026-11-20","2026-11-06",-32.74)
     assert watch.latest_session(NOW).isoformat()==e["day"]
     assert "Research pending" in preview(tmp_path,"early",[e])
-    update=dict(e,brief="Filing evidence under review.",status="Research hold",quote={"price":167.04,"at":"2026-11-23 open","reference":186.64})
+    update=dict(e,brief="Filing evidence under review.",status="Research hold",quote={"price":167.04,"at":"2026-11-23 open","reference":186.64,"stable_reference":180.})
     html=preview(tmp_path,"followup",[update])
-    assert "$233.86" in html and "+11.7%" in html
+    assert "$233.86" in html and "+7.8%" in html
 
 def test_missing_sessions_and_distributions():
     h=bars([100.]*12+[65.]*3)
@@ -59,7 +59,7 @@ def test_multiyear_reference_separates_spikes_from_repeated_prices():
     for year in (2021,2024):
         b.loc[f"{year}-04":f"{year}-06"] = 100.
     result = historical_reference(b,index,peak)
-    assert result == {"months":60,"near":6,"years_with_three":2}
+    assert result["months"]==60 and result["near"]==6 and result["years_with_three"]==2
     assert historical_reference(b.drop(pd.Timestamp("2023-10-31")),index,peak) is None
     recent = historical_reference(b.loc["2024-07":],index,peak)
     assert recent["months"] == 7 and recent["years_with_three"] == 0
@@ -79,8 +79,30 @@ def test_history_counts_only_complete_pre_drop_year():
         assert event["near_reference_sessions"] is None
 
 
+@pytest.mark.parametrize("monthly,qualified", [
+    ([80.]*36, True),
+    ([40.]*24+[100.]*12, False),
+    ([100.]*12+[88.]*12+[77.]*12, False),
+    ([80.]*12, False),
+])
+def test_stable_baseline_controls_alerts(monthly,qualified):
+    dates=pd.bdate_range("2020-01-01","2025-02-10")
+    sample=pd.period_range(end="2025-01",periods=len(monthly),freq="M")
+    values=pd.Series(monthly,index=sample)
+    prices=values.reindex(dates.to_period("M")).set_axis(dates).dropna()
+    prices.loc[dates[-1]]=100.
+    history=historical_reference(bars(prices.tolist(),start=prices.index[0]).set_axis(prices.index),
+                                 dates,{"peak_day":"2025-02-10"})
+    ratio=history["baseline_to_peak"]
+    assert (ratio is not None)==qualified
+    e=dict(nvda(),latest_close=55.,latest_reference=100.,stable_reference=100*ratio if ratio else None)
+    assert bool(watch.early_batch({"watch":{"event":e}}, "2026-11-23"))==qualified
+    e["latest_close"]=65.
+    assert not watch.early_batch({"watch":{"event":e}}, "2026-11-23")
+
+
 def test_shortlist_prioritizes_repeated_prices_with_room_to_recover(tmp_path):
-    base=dict(nvda(), latest_close=70., latest_reference=100., near_reference_sessions=50)
+    base=dict(nvda(), latest_close=70., latest_reference=100., stable_reference=100., near_reference_sessions=50)
     held=dict(base,ticker="HOLD",hold="Needs financial review")
     spike=dict(base,ticker="SPIKE",near_reference_sessions=0)
     rebounded=dict(base,ticker="BOUNCE",latest_close=90.,near_reference_sessions=100)

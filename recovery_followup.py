@@ -210,19 +210,21 @@ def refresh(event,now):
             quote={"price":float(bars.Close.iloc[-1]),"at":str(last)+" US regular close"}
         adjusted=distribution_adjusted_close(bars)
         quote["reference"]=event["reference"]*float(adjusted.at[d])/event["close"]
+        scale=(event.get("long_history") or {}).get("baseline_to_peak")
+        quote["stable_reference"]=quote["reference"]*scale if scale else None
         return quote
     except (requests.RequestException,ValueError,TypeError,IndexError,KeyError):
         return None
 
 def followup(state,now):
-    from recovery_watch import ranked, available_today
+    from recovery_watch import ranked, available_today, meets_recovery_goal
     seen=set(state.get("early_seen",[])); reviewed=state.get("reviewed",{})
     sec=SecClient()
     updates=[]; touched=set()
     for e in ranked(state.get("watch",{}).values()):
         if e["ticker"] in touched: continue
         touched.add(e["ticker"])
-        if (e["key"] not in seen or not e.get("latest_close")
+        if (e["key"] not in seen or not meets_recovery_goal(e)
             or not available_today(state,e["ticker"],now.astimezone(NY).date().isoformat())): continue
         today=set(state.get("audience",{}).get(now.astimezone(NY).date().isoformat(),[]))
         if len(today | {r["ticker"] for r in updates} | {e["ticker"]})>10: continue
