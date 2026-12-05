@@ -121,14 +121,15 @@ def current_quote(symbol, now):
             return {"price":price, "at":datetime.fromtimestamp(ts, timezone.utc).isoformat()}
     return None
 
-def drop_events(bars, calendar, start):
+def drop_events(bars, calendar, start, minimum_drop=.30):
     """A crossing is one episode. Missing sessions cannot create a crossing or reset one."""
     data = bars.reindex(calendar)
     close = distribution_adjusted_close(bars).reindex(calendar)
     previous = close.shift(1).rolling(10, min_periods=10).max()
     losses = close / previous - 1
     rows = []
-    for i in np.flatnonzero(((losses <= -.30 + 1e-12) & (losses.shift() > -.30 + 1e-12)).to_numpy()):
+    threshold = -minimum_drop + 1e-12
+    for i in np.flatnonzero(((losses <= threshold) & (losses.shift() > threshold)).to_numpy()):
         day = calendar[i]
         if day < start:
             continue

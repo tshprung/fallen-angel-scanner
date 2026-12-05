@@ -133,8 +133,24 @@ def test_unchanged_alert_and_daily_cap():
     state["early_seen"]=[e["key"]]
     assert not watch.early_batch(state,day)
     state["early_seen"]=[]
-    state["audience"]={day:[str(i) for i in range(10)]}
+    state["audience"]={day:[str(i) for i in range(watch.DAILY_LIMIT)]}
     assert not watch.early_batch(state,day)
+
+
+def test_moderate_drawdown_and_watchlist_safety():
+    history=bars([100.]*20+[81.]*3)
+    assert not drop_events(history,history.index,history.index[0])
+    event,=drop_events(history,history.index,history.index[0],minimum_drop=.15)
+    lead=dict(event,ticker="LEAD",latest_close=81.,latest_reference=100.,
+              stable_reference=100.,latest_day=event["day"],cap=1e9)
+    weak=dict(lead,ticker="WEAK",stable_reference=None)
+    held=dict(lead,ticker="HOLD",hold="Financial exclusion")
+    stale=dict(lead,ticker="STALE",latest_day="2025-01-01")
+    recovered=dict(lead,ticker="RECOVERED",latest_close=98.)
+    rows=watch.watchlist_batch([lead,weak,held,stale,recovered],event["day"])
+    assert [row["ticker"] for row in rows]==["LEAD","WEAK"]
+    assert rows[0]["watchlist_reason"]=="drop under 30%, less than 40% to pre-drop median"
+    assert rows[1]["watchlist_reason"]=="drop under 30%, no stable pre-drop range"
 
 
 def test_bounce_uses_completed_sessions_only():
