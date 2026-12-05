@@ -31,9 +31,11 @@ def chart(symbol, params):
     return item
 
 def fetch_daily(symbol, end, lookback_days=440):
+    start = end - timedelta(days=lookback_days)
+
     def stamp(day):
         return int(datetime.combine(day, time(), timezone.utc).timestamp())
-    data = chart(symbol, {"period1": stamp(end - timedelta(days=lookback_days)), "period2": stamp(end+timedelta(days=1)),
+    data = chart(symbol, {"period1": stamp(start), "period2": stamp(end+timedelta(days=1)),
                           "interval": "1d", "events": "div,splits,capitalGains"})
     index = pd.to_datetime(data["timestamp"], unit="s", utc=True).tz_convert(NY).tz_localize(None).normalize()
     bars = pd.DataFrame(data["indicators"]["quote"][0], index=index).rename(columns=str.title)
@@ -42,8 +44,11 @@ def fetch_daily(symbol, end, lookback_days=440):
         bars[name] = 0.
         for event in data.get("events", {}).get(field, {}).values():
             day = pd.Timestamp(event["date"], unit="s", tz="UTC").tz_convert(NY).tz_localize(None).normalize()
+            # The feed can include distributions outside its requested trading dates.
+            if not start <= day.date() <= end:
+                continue
             if day not in bars.index:
-                raise ValueError("Distribution without price bar")
+                raise ValueError(f"Distribution without price bar on {day.date()}")
             bars.at[day,name] += event["amount"]
     if not index.is_unique or not index.is_monotonic_increasing:
         raise ValueError("Invalid daily calendar")
