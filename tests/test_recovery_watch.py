@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from email import policy
 from email.parser import BytesParser
 import json
@@ -7,6 +7,7 @@ import pandas as pd
 import pytest
 
 import recovery_followup as research
+import recovery_prices
 import recovery_watch as watch
 from recovery_prices import bounce_status, drop_events, historical_reference, pre_drop_median
 from sec_filings import SourceUnavailable
@@ -49,6 +50,24 @@ def test_missing_sessions_and_distributions():
     h["Dividends"]=0.
     h.iloc[1,h.columns.get_loc("Dividends")]=.01
     assert not drop_events(h,h.index,h.index[0])
+
+
+def test_recovery_prices_ignore_only_distributions_outside_request(monkeypatch):
+    def stamp(day):
+        return int(datetime.fromisoformat(day + "T14:30:00+00:00").timestamp())
+
+    chart = {
+        "timestamp":[stamp("2025-09-22"),stamp("2026-12-04")],
+        "indicators":{"quote":[{"close":[100.,95.]}],"adjclose":[{"adjclose":[95.,95.]}]},
+        "events":{"dividends":{"old":{"date":stamp("2025-09-19"),"amount":1.831},
+                               "current":{"date":stamp("2026-12-04"),"amount":5.}}},
+    }
+    monkeypatch.setattr(recovery_prices, "chart", lambda *args:chart)
+    result = recovery_prices.fetch_daily("SPY",date(2026,12,4))
+    assert result.Dividends.tolist() == [0.,5.]
+    chart["events"]["dividends"]["missing"] = {"date":stamp("2025-09-23"),"amount":1.}
+    with pytest.raises(ValueError,match="Distribution without price bar on 2025-09-23"):
+        recovery_prices.fetch_daily("SPY",date(2026,12,4))
 
 
 def test_multiyear_reference_separates_spikes_from_repeated_prices():

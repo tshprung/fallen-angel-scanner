@@ -75,9 +75,13 @@ def scan(directory, cache, state, now, profile=fetch_profile):
     symbols = sorted({s for s in universe["requested_symbols"] if "." not in s})
     end = latest_session(now)
     folder, failures = collect(symbols+list(SECTOR_FUNDS.values())+["SOXX","SPY"],end,cache)
-    calendar = read_bars(folder,"SPY").index
-    if calendar[-1].date()!=end or len(calendar)<284:
-        raise ValueError("Missing completed benchmark session or lookback")
+    if "SPY" in failures:
+        raise ValueError(f"SPY benchmark unavailable for {end}: {failures['SPY']}")
+    benchmark = read_bars(folder,"SPY")
+    calendar = benchmark.index
+    if (len(calendar)<284 or calendar[-1].date()!=end
+        or not math.isfinite(benchmark.Close.iloc[-1]) or benchmark.Close.iloc[-1] <= 0):
+        raise ValueError(f"Missing completed SPY close for {end} or benchmark lookback")
     previous = state.get("last_scan")
     if previous and date.fromisoformat(previous)>end:
         raise ValueError("Watch state is newer than this scan")
