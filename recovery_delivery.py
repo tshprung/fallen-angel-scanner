@@ -1,6 +1,6 @@
 """Deliver one combined scanner digest to the configured inbox."""
 import argparse
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from email import policy
 from email.parser import BytesParser
 from email.utils import format_datetime
@@ -35,7 +35,7 @@ def record_completion(state_path, coverage_path=None):
 
 def queue_message(kind, directory, pending):
     rows = json.loads((directory / (kind + ".json")).read_text(encoding="utf-8"))["rows"]
-    if not rows:
+    if not rows and kind != "digest":
         print(f"No {kind} updates to email.")
         return
     if pending.exists():
@@ -91,7 +91,14 @@ if __name__ == "__main__":
             parser.error("--kind required for delivery")
         path = Path("recovery_pending") / (args.kind + ".eml")
         if args.action == "queue":
-            compose_digest(Path("data/recovery"), datetime.now(timezone.utc))
-            queue_message(args.kind, Path("data/recovery"), path)
+            directory = Path("data/recovery")
+            state = json.loads(state_path.read_text(encoding="utf-8"))
+            session,tickers = compose_digest(directory, datetime.now(timezone.utc), state.get("last_shown"))
+            queue_message(args.kind, directory, path)
+            cutoff = (date.fromisoformat(session)-timedelta(days=45)).isoformat()
+            last_shown = {k:v for k,v in state.get("last_shown",{}).items() if v>=cutoff}
+            last_shown.update(dict.fromkeys(tickers,session))
+            state["last_shown"] = last_shown
+            atomic_json(state_path,state)
         else:
             smtp(path)

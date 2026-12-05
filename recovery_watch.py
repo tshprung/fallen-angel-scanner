@@ -14,7 +14,7 @@ import pandas as pd
 import requests
 import yfinance as yf
 
-from ai_research import atomic_json, MAX_SHORTLIST
+from ai_research import atomic_json
 from fallen_angel_scanner import (debt_filter_applies, is_biotechnology_company, is_tradeable_equity,
                                  not_penny_delist_risk, passes_avg_dollar_liquidity,
                                  profitability_signals, should_exclude_for_leverage)
@@ -23,6 +23,9 @@ from recovery_prices import (NY, SECTOR_FUNDS, bounce_status, collect, distribut
 from review_holds import load_review_holds
 from tickers_config import get_min_market_cap_usd
 from paper_sessions import next_paper_session
+
+DAILY_LIMIT = 3
+WATCHLIST_DROP = .15
 
 def latest_session(now):
     # Wait for the normal close even on early-close days. A missing feed bar never rolls the date back.
@@ -89,6 +92,7 @@ def scan(directory, cache, state, now, profile=fetch_profile):
     start = min(pd.Timestamp(previous),calendar[-21]) if previous else calendar[-21]
     known = load_review_holds()
     positives = {}
+    watchlist = {}
     for ticker in symbols:
         if ticker in failures:
             continue
@@ -101,6 +105,16 @@ def scan(directory, cache, state, now, profile=fetch_profile):
             events = drop_events(bars,calendar,start)
             if events:
                 positives[ticker] = (events[-1],bars)
+            else:
+                events = drop_events(bars,calendar,calendar[-21],minimum_drop=WATCHLIST_DROP)
+                if events:
+                    event = events[-1]
+                    adjusted = distribution_adjusted_close(bars)
+                    peak = adjusted.get(pd.Timestamp(event["peak_day"]))
+                    baseline = pre_drop_median(adjusted, calendar, event["peak_day"])
+                    if peak and adjusted.iloc[-1] <= (baseline or peak) * (1-WATCHLIST_DROP):
+                        event.update(stable_reference=baseline, latest_reference=float(peak))
+                        watchlist[ticker] = (event,bars)
         except (ValueError,KeyError,IndexError) as exc:
             failures[ticker] = str(exc)
     _load_extension()
@@ -130,6 +144,7 @@ def scan(directory, cache, state, now, profile=fetch_profile):
         except Exception as exc:
             return ticker,None,type(exc).__name__+": "+str(exc)[:140]
     watch=state.setdefault("watch",{})
+    fallback = []
     with ThreadPoolExecutor(max_workers=3) as pool:
         for ticker,event,error in pool.map(enrich,positives.items()):
             if error: failures[ticker]=error
@@ -138,9 +153,18 @@ def scan(directory, cache, state, now, profile=fetch_profile):
                 if cached.get("peak_day") == event["peak_day"]:
                     event["long_history"] = cached.get("long_history")
                 watch[event["key"]]=event
+        # Bound additional issuer lookups. Prefer an actual pre-drop range and recent events.
+        options = sorted(watchlist.items(),
+                         key=lambda item:(bool(item[1][0]["stable_reference"]), item[1][0]["day"],
+                                          -item[1][0]["drop"], item[0]), reverse=True)
+        for ticker,event,error in pool.map(enrich,options[:24]):
+            if error: failures[ticker]=error
+            if event: fallback.append(event)
     # Refresh previously alerted prices while waiting for a filing; retire old episodes.
     for key,event in list(watch.items()):
         ticker=event["ticker"]
+        if ticker in known:
+            event["hold"] = known[ticker]["reason"]
         event["stable_reference"] = None
         event["baseline_to_peak"] = None
         if (end-date.fromisoformat(event["day"])).days>45:
@@ -181,6 +205,7 @@ def scan(directory, cache, state, now, profile=fetch_profile):
     coverage=dict(date=end.isoformat(), universe_date=universe["started_at"][:10], requested=len(symbols),
                   gaps={s:e for s,e in failures.items() if s in symbols}, raw_crossings=len(positives))
     atomic_json(directory/"coverage.json",coverage)
+    atomic_json(directory/"watchlist.json",watchlist_batch([*watch.values(), *fallback],end.isoformat()))
     return coverage
 
 def ranked(events):
@@ -197,7 +222,7 @@ def ranked(events):
 
 def available_today(state, ticker, day):
     audience=state.get("audience",{}).get(day,[])
-    return ticker in audience or len(audience)<MAX_SHORTLIST
+    return ticker in audience or len(audience)<DAILY_LIMIT
 
 def record_audience(state, rows, day):
     audience=state.setdefault("audience",{}).setdefault(day,[])
@@ -215,16 +240,43 @@ def early_batch(state, day):
             continue
         if event["key"] in seen or not meets_recovery_goal(event):
             continue
-        if event["ticker"] not in audience and len(audience)>=MAX_SHORTLIST:
+        if event["ticker"] not in audience and len(audience)>=DAILY_LIMIT:
             continue
         rows.append(event)
         audience.add(event["ticker"])
-    return rows[:MAX_SHORTLIST]
+    return rows[:DAILY_LIMIT]
 
 
 def meets_recovery_goal(event):
     baseline, close = event.get("stable_reference"), event.get("latest_close")
     return bool(baseline and close and baseline >= 1.4 * close)
+
+
+def watchlist_batch(events, session):
+    latest = {}
+    for event in sorted(events,key=lambda event:event["day"],reverse=True):
+        latest.setdefault(event["ticker"],event)
+    rows = []
+    for event in latest.values():
+        close = event.get("latest_close")
+        baseline = event.get("stable_reference")
+        peak = event.get("latest_reference")
+        reference = baseline or peak
+        if (event.get("hold") or event.get("latest_day") != session or not close or not reference
+            or close > reference * (1-WATCHLIST_DROP)):
+            continue
+        reasons = []
+        if event["drop"] > -30:
+            reasons.append("drop under 30%")
+        if not baseline:
+            reasons.append("no stable pre-drop range")
+        elif not meets_recovery_goal(event):
+            reasons.append("less than 40% to pre-drop median")
+        if not reasons:
+            reasons.append("previously flagged recovery setup")
+        rows.append(dict(event, watchlist_reason=", ".join(reasons)))
+    return sorted(rows, key=lambda event:(bool(event.get("stable_reference")), event["day"],
+                                         -event["drop"], event["cap"], event["ticker"]), reverse=True)
 
 def money(v):
     return f"${v:,.2f}"
@@ -265,27 +317,47 @@ def compose(directory, kind, rows, coverage, now):
     write_report(directory,kind,subject,parts,rows,now)
 
 
-def compose_digest(directory, now):
+def compose_digest(directory, now, last_shown=None):
     companies = {}
     for stage in ("early", "followup"):
         report = json.loads((directory / (stage + ".json")).read_text(encoding="utf-8"))
         for event in report["rows"]:
             companies[event["ticker"]] = event
-    session = json.loads((directory / "coverage.json").read_text(encoding="utf-8"))["date"]
+    coverage = json.loads((directory / "coverage.json").read_text(encoding="utf-8"))
+    session = coverage["date"]
     # A follow-up quote can arrive after a rally has already used up the upside.
+    reviewed_tickers = set(companies)
     for ticker, event in list(companies.items()):
         quote = event.get("quote") or {}
         if quote.get("stable_reference") and quote["stable_reference"] < 1.4 * quote["price"]:
             del companies[ticker]
+    companies = dict(list(companies.items())[:DAILY_LIMIT])
+    watchlist_path = directory / "watchlist.json"
+    if watchlist_path.exists():
+        leads = json.loads(watchlist_path.read_text(encoding="utf-8"))
+        last_shown = last_shown or {}
+        for lead in sorted(leads,key=lambda event:last_shown.get(event["ticker"],"")):
+            if len(companies) == DAILY_LIMIT:
+                break
+            if lead["ticker"] not in reviewed_tickers:
+                companies.setdefault(lead["ticker"], lead)
     count = len(companies)
     subject = f"Recovery watch | {count} {'company' if count == 1 else 'companies'} | {session}"
-    parts = ["<p>Potential gain to the three-month pre-drop median. A temporary cause still needs evidence.</p>"]
+    parts = [f"<p>{session} US close · {coverage.get('requested',0)} screened · "
+             f"{len(coverage.get('gaps',{}))} data gaps.</p>"]
+    if not count:
+        parts.append("<p>No recovery setups or watchlist leads found.</p>")
     for ticker, event in companies.items():
         price, reference = event.get("latest_close"), event.get("stable_reference")
         if "quote" in event:
             quote = event["quote"] or {}
             price, reference = quote.get("price"), quote.get("stable_reference")
         upside = f"{100*(reference/price-1):+.1f}%" if price and reference else "upside unknown"
+        if event.get("watchlist_reason"):
+            comparison = f" · {upside} to pre-drop median" if reference else ""
+            parts.append(f"<p><b>{escape(ticker)}</b> · {money(price)}{comparison}. "
+                         f"Watchlist lead, {escape(event['watchlist_reason'])}. Filings unreviewed.</p>")
+            continue
         status = event.get("status") or ("Research hold" if event.get("hold") else "Research pending")
         note = (event.get("brief") or event.get("hold") or "").strip().splitlines()
         summary = note[0] if note and len(note[0].split()) <= 24 else ""
@@ -304,6 +376,7 @@ def compose_digest(directory, now):
     if run_id.isdigit():
         parts.append(f'<p><a href="https://github.com/tshprung/fallen-angel-scanner/actions/runs/{run_id}">Full research and sources</a></p>')
     write_report(directory, "digest", subject, parts, list(companies.values()), now)
+    return session, list(companies)
 
 
 def write_report(directory, kind, subject, parts, rows, now):
@@ -337,7 +410,7 @@ def main():
             repeat=[e for e in ranked(state["watch"].values()) if e["ticker"] in audience
                     and e["key"] in state.get("early_seen",[]) and meets_recovery_goal(e)]
             by_ticker={e["ticker"]:e for e in reversed(ranked(rows+repeat))}
-            rows=ranked(by_ticker.values())[:MAX_SHORTLIST]
+            rows=ranked(by_ticker.values())[:DAILY_LIMIT]
         compose(args.out,"early",rows,coverage,now)
         state["early_seen"]=list(dict.fromkeys(state.get("early_seen",[])+[e["key"] for e in rows]))
     else:

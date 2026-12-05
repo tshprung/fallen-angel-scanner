@@ -218,7 +218,7 @@ def refresh(event,now):
         return None
 
 def followup(state,now):
-    from recovery_watch import ranked, available_today, meets_recovery_goal
+    from recovery_watch import DAILY_LIMIT, ranked, available_today, meets_recovery_goal
     seen=set(state.get("early_seen",[])); reviewed=state.get("reviewed",{})
     sec=SecClient()
     updates=[]; touched=set()
@@ -228,7 +228,7 @@ def followup(state,now):
         if (e["key"] not in seen or not meets_recovery_goal(e)
             or not available_today(state,e["ticker"],now.astimezone(NY).date().isoformat())): continue
         today=set(state.get("audience",{}).get(now.astimezone(NY).date().isoformat(),[]))
-        if len(today | {r["ticker"] for r in updates} | {e["ticker"]})>10: continue
+        if len(today | {r["ticker"] for r in updates} | {e["ticker"]})>DAILY_LIMIT: continue
         sources=[]; packet=""; business_summary=None
         try:
             if e.get("hold"): raise SourceUnavailable(e["hold"])

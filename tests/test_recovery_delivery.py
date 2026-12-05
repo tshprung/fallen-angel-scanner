@@ -74,7 +74,21 @@ def test_one_daily_digest(tmp_path, early, followup, expected):
         assert ticker+" upside unknown</b> · Research hold. Debt unverified." in body
     pending=tmp_path / "pending" / "digest.eml"
     delivery.queue_message("digest",tmp_path,pending)
-    assert pending.exists() == bool(expected)
+    assert pending.exists()
+    if not expected:
+        assert "No recovery setups or watchlist leads found." in body
+
+
+def test_digest_fills_three_slots_and_rotates_leads(tmp_path):
+    (tmp_path / "early.json").write_text(json.dumps({"rows":[{"ticker":"MATCH","latest_close":10,"stable_reference":15}]}))
+    (tmp_path / "followup.json").write_text('{"rows":[]}')
+    (tmp_path / "coverage.json").write_text('{"date":"2026-12-04"}')
+    leads=[dict(ticker=t,latest_close=10,stable_reference=12,watchlist_reason="drop under 30%")
+           for t in ("MATCH","RECENT","FIRST","SECOND")]
+    (tmp_path / "watchlist.json").write_text(json.dumps(leads))
+    session,tickers=delivery.compose_digest(tmp_path,datetime.now(timezone.utc),{"RECENT":"2026-12-03"})
+    assert session=="2026-12-04" and tickers==["MATCH","FIRST","SECOND"]
+    assert "Watchlist lead, drop under 30%." in (tmp_path / "digest.html").read_text(encoding="utf-8")
 
 
 def test_smtp_verification_and_delivery_use_existing_recipient(tmp_path,monkeypatch):
