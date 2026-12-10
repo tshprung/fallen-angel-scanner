@@ -9,7 +9,7 @@ import pytest
 import recovery_followup as research
 import recovery_prices
 import recovery_watch as watch
-from recovery_prices import bounce_status, drop_events, historical_reference, pre_drop_median
+from recovery_prices import bounce_status, drop_events, historical_reference, historical_support, pre_drop_median
 from sec_filings import SourceUnavailable
 
 NOW = datetime(2026,11,23,15,tzinfo=timezone.utc)
@@ -161,6 +161,27 @@ def test_bounce_uses_completed_sessions_only():
     assert "unconfirmed" in bounce_status(h,h.index[:3],day)
     assert "two consecutive higher" in bounce_status(h,h.index,day)
     assert "incomplete" in bounce_status(h.drop(h.index[1]),h.index,day)
+
+
+@pytest.mark.parametrize(("last_closes","signal"), [
+    ([45.,40.,35.],"Testing historical support"),
+    ([35.,36.,37.],"Bounce attempt near support"),
+    ([47.,45.,43.],None),
+    ([38.,35.,31.],None),
+])
+def test_support_requires_separate_confirmed_prior_lows(last_closes,signal):
+    history=bars([50.]*297+last_closes).Close
+    calendar=history.index
+    history.iloc[[40,125]]=35.
+    support=historical_support(history,calendar)
+    if last_closes[-1]==31.:
+        assert support is None
+    else:
+        assert support=={"level":35.,"signal":signal}
+    assert historical_support(history,calendar,historical_through=str(calendar[100].date())) is None
+    assert historical_support(history.drop(calendar[151]),calendar) is None
+    history.iloc[40]=50.
+    assert historical_support(history,calendar) is None
 
 
 def test_vendor_debt_units_do_not_support_high_debt_claim():

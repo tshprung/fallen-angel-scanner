@@ -19,7 +19,7 @@ from fallen_angel_scanner import (debt_filter_applies, is_biotechnology_company,
                                  not_penny_delist_risk, passes_avg_dollar_liquidity,
                                  profitability_signals, should_exclude_for_leverage)
 from recovery_prices import (NY, SECTOR_FUNDS, bounce_status, collect, distribution_adjusted_close,
-                             drop_events, fetch_daily, historical_reference, pre_drop_median, read_bars)
+                             drop_events, fetch_daily, historical_reference, historical_support, pre_drop_median, read_bars)
 from review_holds import load_review_holds
 from tickers_config import get_min_market_cap_usd
 from paper_sessions import next_paper_session
@@ -182,8 +182,11 @@ def scan(directory, cache, state, now, profile=fetch_profile):
                              stable_reference=baseline, baseline_to_peak=baseline/reference if baseline else None,
                              latest_reference=float(reference) if pd.notna(reference) and reference > 0 else None,
                              chart=bounce_status(bars,calendar,event["day"]))
-    missing = [e for e in watch.values() if e.get("latest_close") and not e.get("long_history")]
-    if missing:
+    missing = [e for e in watch.values() if meets_recovery_goal(e)
+               and "older_median_to_peak" not in (e.get("long_history") or {})]
+    tracked = json.loads(Path("recovery_support_watch.json").read_text(encoding="utf-8"))
+    support = {}
+    if missing or tracked:
         def history(ticker):
             try:
                 return fetch_daily(ticker, end, lookback_days=2000)
@@ -191,7 +194,7 @@ def scan(directory, cache, state, now, profile=fetch_profile):
                 return None
         benchmark = history("SPY")
         if benchmark is not None:
-            tickers = sorted({e["ticker"] for e in missing})
+            tickers = sorted({e["ticker"] for e in missing} | set(tracked))
             with ThreadPoolExecutor(max_workers=3) as pool:
                 histories = dict(zip(tickers, pool.map(history, tickers)))
             for e in missing:
@@ -201,11 +204,30 @@ def scan(directory, cache, state, now, profile=fetch_profile):
                         e["long_history"] = historical_reference(bars, benchmark.index, e)
                     except (ValueError, KeyError, IndexError):
                         e["long_history"] = None
+            for ticker in tracked:
+                bars = histories[ticker]
+                if ticker in failures or ticker in known or bars is None or bars.empty:
+                    continue
+                try:
+                    if bars.index[-1]!=calendar[-1]:
+                        continue
+                    chart = historical_support(distribution_adjusted_close(bars), benchmark.index, tracked[ticker])
+                    if not chart:
+                        continue
+                    if chart["signal"]:
+                        info = profile(ticker)
+                        liquidity = get_min_avg_dollar_volume_usd_with_extension(ticker)
+                        if not eligible(info,ticker,bars,liquidity) or research_hold(info):
+                            continue
+                    support[ticker] = dict(chart,price=float(bars.Close.iloc[-1]))
+                except (requests.RequestException, ValueError, TypeError, KeyError, IndexError) as exc:
+                    failures[ticker] = str(exc)[:180]
     state["last_scan"]=end.isoformat()
     coverage=dict(date=end.isoformat(), universe_date=universe["started_at"][:10], requested=len(symbols),
                   gaps={s:e for s,e in failures.items() if s in symbols}, raw_crossings=len(positives))
     atomic_json(directory/"coverage.json",coverage)
     atomic_json(directory/"watchlist.json",watchlist_batch([*watch.values(), *fallback],end.isoformat()))
+    atomic_json(directory/"support.json",support)
     return coverage
 
 def ranked(events):
@@ -332,6 +354,13 @@ def compose_digest(directory, now, last_shown=None):
         if quote.get("stable_reference") and quote["stable_reference"] < 1.4 * quote["price"]:
             del companies[ticker]
     companies = dict(list(companies.items())[:DAILY_LIMIT])
+    support_path = directory / "support.json"
+    support = json.loads(support_path.read_text(encoding="utf-8")) if support_path.exists() else {}
+    alerts = {}
+    for ticker, technical in support.items():
+        if technical["signal"]:
+            alerts[ticker] = companies.pop(ticker,{"ticker":ticker,"support_alert":True})
+    companies = dict(list((alerts | companies).items())[:DAILY_LIMIT])
     watchlist_path = directory / "watchlist.json"
     if watchlist_path.exists():
         leads = json.loads(watchlist_path.read_text(encoding="utf-8"))
@@ -348,6 +377,17 @@ def compose_digest(directory, now, last_shown=None):
     if not count:
         parts.append("<p>No recovery setups or watchlist leads found.</p>")
     for ticker, event in companies.items():
+        technical = support.get(ticker)
+        if event.get("support_alert"):
+            parts.append(f"<p><b>{escape(ticker)}</b> · {escape(technical['signal'])} "
+                         f"around {money(technical['level'])}, close {money(technical['price'])}. "
+                         "Recovery unconfirmed.</p>")
+            continue
+        support_note = ""
+        if technical:
+            support_note = f" Historical support near {money(technical['level'])}."
+            if technical["signal"]:
+                support_note += f" {escape(technical['signal'])}."
         price, reference = event.get("latest_close"), event.get("stable_reference")
         if "quote" in event:
             quote = event["quote"] or {}
@@ -356,7 +396,7 @@ def compose_digest(directory, now, last_shown=None):
         if event.get("watchlist_reason"):
             comparison = f" · {upside} to pre-drop median" if reference else ""
             parts.append(f"<p><b>{escape(ticker)}</b> · {money(price)}{comparison}. "
-                         f"Watchlist lead, {escape(event['watchlist_reason'])}. Filings unreviewed.</p>")
+                         f"Watchlist lead, {escape(event['watchlist_reason'])}. Filings unreviewed.{support_note}</p>")
             continue
         status = event.get("status") or ("Research hold" if event.get("hold") else "Research pending")
         note = (event.get("brief") or event.get("hold") or "").strip().splitlines()
@@ -372,6 +412,14 @@ def compose_digest(directory, now, last_shown=None):
                          f"Watch: {escape(comparison['checkpoint'])}</p>")
         else:
             parts.append(f"<p><b>{escape(ticker)} {upside}</b> · {escape(status)}. {escape(summary)} {level}</p>")
+        if support_note:
+            parts.append(f"<p>{support_note.strip()}</p>")
+        older_ratio = (event.get("long_history") or {}).get("older_median_to_peak")
+        peak = event.get("latest_reference") if "quote" not in event else quote.get("reference")
+        if older_ratio and peak and reference:
+            older_median = older_ratio * peak
+            historical_gain = f" ({100*(older_median/price-1):+.1f}% from reported price)" if price else ""
+            parts.append(f"<p>Earlier three-year median {money(older_median)}{historical_gain}.</p>")
     run_id = os.getenv("GITHUB_RUN_ID", "")
     if run_id.isdigit():
         parts.append(f'<p><a href="https://github.com/tshprung/fallen-angel-scanner/actions/runs/{run_id}">Full research and sources</a></p>')
