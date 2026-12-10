@@ -91,6 +91,23 @@ def test_digest_fills_three_slots_and_rotates_leads(tmp_path):
     assert "Watchlist lead, drop under 30%." in (tmp_path / "digest.html").read_text(encoding="utf-8")
 
 
+def test_digest_includes_support_alert_and_longer_price_context(tmp_path):
+    early=[dict(ticker="PLAB",latest_close=19.5,latest_reference=29.,stable_reference=28.38,
+                long_history={"older_median_to_peak":.8})]
+    (tmp_path/"early.json").write_text(json.dumps({"rows":early}))
+    (tmp_path/"followup.json").write_text('{"rows":[]}')
+    (tmp_path/"coverage.json").write_text('{"date":"2026-12-09"}')
+    (tmp_path/"support.json").write_text(json.dumps({
+        "GBX":{"level":35.,"price":36.,"signal":"Testing historical support"},
+        "NGVT":{"level":45.,"price":57.,"signal":None},
+    }))
+    _,tickers=delivery.compose_digest(tmp_path,datetime.now(timezone.utc))
+    assert tickers==["GBX","PLAB"]
+    body=(tmp_path/"digest.html").read_text(encoding="utf-8")
+    assert "Testing historical support around $35.00" in body
+    assert "Earlier three-year median $23.20 (+19.0% from reported price)." in body
+
+
 def test_smtp_verification_and_delivery_use_existing_recipient(tmp_path,monkeypatch):
     for name,val in {"SENDER_EMAIL":"from@example.org\r\n","SENDER_PASSWORD":"test",
                      "RECEIVER_EMAIL":"to@example.org\n"}.items():
