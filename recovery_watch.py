@@ -113,7 +113,8 @@ def scan(directory, cache, state, now, profile=fetch_profile):
                     peak = adjusted.get(pd.Timestamp(event["peak_day"]))
                     baseline = pre_drop_median(adjusted, calendar, event["peak_day"])
                     if peak and adjusted.iloc[-1] <= (baseline or peak) * (1-WATCHLIST_DROP):
-                        event.update(stable_reference=baseline, latest_reference=float(peak))
+                        event.update(ticker=ticker, latest_close=float(bars.Close.iloc[-1]),
+                                     stable_reference=baseline, latest_reference=float(peak))
                         watchlist[ticker] = (event,bars)
         except (ValueError,KeyError,IndexError) as exc:
             failures[ticker] = str(exc)
@@ -153,10 +154,8 @@ def scan(directory, cache, state, now, profile=fetch_profile):
                 if cached.get("peak_day") == event["peak_day"]:
                     event["long_history"] = cached.get("long_history")
                 watch[event["key"]]=event
-        # Bound additional issuer lookups. Prefer an actual pre-drop range and recent events.
-        options = sorted(watchlist.items(),
-                         key=lambda item:(bool(item[1][0]["stable_reference"]), item[1][0]["day"],
-                                          -item[1][0]["drop"], item[0]), reverse=True)
+        # Apply the same priority before spending the limited issuer lookups.
+        options = sorted(watchlist.items(), key=lambda item: watchlist_priority(item[1][0]), reverse=True)
         for ticker,event,error in pool.map(enrich,options[:24]):
             if error: failures[ticker]=error
             if event: fallback.append(event)
@@ -252,6 +251,14 @@ def meets_recovery_goal(event):
     return bool(baseline and close and baseline >= 1.4 * close)
 
 
+def watchlist_priority(event):
+    """Prefer the 40% recovery threshold, then recency and remaining median gap."""
+    median = event.get("stable_reference")
+    gap = median / event["latest_close"] - 1 if median else 0
+    return (bool(median), meets_recovery_goal(event), event["day"], gap,
+            -event["drop"], event.get("cap", 0), event["ticker"])
+
+
 def watchlist_batch(events, session):
     latest = {}
     for event in sorted(events,key=lambda event:event["day"],reverse=True):
@@ -275,8 +282,7 @@ def watchlist_batch(events, session):
         if not reasons:
             reasons.append("previously flagged recovery setup")
         rows.append(dict(event, watchlist_reason=", ".join(reasons)))
-    return sorted(rows, key=lambda event:(bool(event.get("stable_reference")), event["day"],
-                                         -event["drop"], event["cap"], event["ticker"]), reverse=True)
+    return sorted(rows, key=watchlist_priority, reverse=True)
 
 def money(v):
     return f"${v:,.2f}"
