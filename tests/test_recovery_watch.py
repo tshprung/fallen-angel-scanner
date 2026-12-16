@@ -70,6 +70,58 @@ def test_recovery_prices_ignore_only_distributions_outside_request(monkeypatch):
         recovery_prices.fetch_daily("SPY",date(2026,12,4))
 
 
+@pytest.fixture
+def incomplete_daily(monkeypatch):
+    def stamp(day, clock):
+        return int(datetime.fromisoformat(f"2026-12-{day}T{clock}+00:00").timestamp())
+    payload = {
+        "timestamp":[stamp(14,"14:30"),stamp(15,"14:30")],
+        "meta":{"exchangeTimezoneName":"America/New_York","regularMarketTime":stamp(15,"21:00:01"),
+                "regularMarketPrice":688.57,"regularMarketVolume":74816897,
+                "regularMarketDayLow":688.45,"regularMarketDayHigh":701.88},
+        "indicators":{"quote":[{"open":[691.,701.15],"high":[700.,701.8800049],
+                                "low":[690.,688.4500122],"volume":[1,74816897],"close":[697.43,None]}],
+                      "adjclose":[{"adjclose":[697.43,None]}]},
+    }
+    monkeypatch.setattr(recovery_prices,"chart",lambda *args:payload)
+    return payload
+
+
+def test_missing_daily_close_uses_matching_regular_close_only(incomplete_daily,tmp_path):
+    end = date(2026,12,15)
+    folder,gaps = recovery_prices.collect(["SPY"],end,tmp_path)
+    assert not gaps
+    result = recovery_prices.read_bars(folder,"SPY")
+    assert result.Close.tolist() == [697.43,688.57]
+    assert recovery_prices.distribution_adjusted_close(result).tolist() == pytest.approx([697.43,688.57])
+    incomplete_daily["indicators"]["quote"][0]["close"][-1] = 689.
+    incomplete_daily["indicators"]["adjclose"][0]["adjclose"][-1] = 689.
+    assert recovery_prices.fetch_daily("SPY",end).Close.iloc[-1] == 689.
+
+
+@pytest.mark.parametrize("problem",["early","late","yesterday","wrong day","volume","high","range",
+                                    "missing","split","dividend","basis","partial","zone"])
+def test_unverified_close_stays_missing_and_retryable(incomplete_daily,problem,tmp_path):
+    data = incomplete_daily
+    meta = data["meta"]
+    if problem=="early": meta["regularMarketTime"] -= 2
+    if problem=="late": meta["regularMarketTime"] += 300
+    if problem=="yesterday": meta["regularMarketTime"] -= 86400
+    if problem=="volume": meta["regularMarketVolume"] += 1
+    if problem=="high": meta["regularMarketDayHigh"] = 702.
+    if problem=="range": meta["regularMarketPrice"] = 668.
+    if problem=="missing": del meta["regularMarketPrice"]
+    if problem=="zone": meta["exchangeTimezoneName"] = "Europe/London"
+    if problem=="basis": data["indicators"]["adjclose"][0]["adjclose"][0] = 680.
+    if problem=="partial": data["indicators"]["adjclose"][0]["adjclose"][1] = 690.
+    if problem in ("split","dividend"):
+        data["events"] = {problem+"s":{"x":{"date":data["timestamp"][-1],"amount":2.}}}
+    end = date(2026,12,16 if problem=="wrong day" else 15)
+    folder,gaps = recovery_prices.collect(["SPY"],end,tmp_path)
+    assert "No verified close" in gaps["SPY"]
+    assert not (folder/"SPY.json").exists()
+
+
 def test_multiyear_reference_separates_spikes_from_repeated_prices():
     index = pd.bdate_range("2020-01-01","2025-02-28")
     b = pd.DataFrame({"Close":50., "Adj Close":50.},index=index)
