@@ -60,9 +60,14 @@ def recover_regular_close(bars, data, end):
         return
     for field in ("Low", "High"):
         value = meta.get("regularMarketDay" + field)
-        if type(value) not in (int, float) or not np.isclose(last.get(field, np.nan), value, rtol=1e-6):
+        # Quote metadata rounds to $0.001, while daily bars carry binary32 prices.
+        # Allow half a displayed unit plus the binary representation error.
+        if type(value) not in (int, float) or not np.isclose(
+                last.get(field, np.nan), value, atol=.0005, rtol=2**-24):
             return
-    if not (0 < last["Low"] <= price <= last["High"] and last["Low"] <= last.get("Open", np.nan) <= last["High"]):
+    # Keep the actual close inside the daily range at the bar's native precision.
+    if not (0 < np.float32(last["Low"]) <= np.float32(price) <= np.float32(last["High"])
+            and last["Low"] <= last.get("Open", np.nan) <= last["High"]):
         return
     bars.loc[bars.index[-1], ["Close", "Adj Close"]] = price
     bars.attrs["regular_close_recovered"] = True

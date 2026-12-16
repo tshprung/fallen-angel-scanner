@@ -99,6 +99,22 @@ def test_missing_daily_close_uses_matching_regular_close_only(incomplete_daily,t
     assert recovery_prices.fetch_daily("SPY",end).Close.iloc[-1] == 689.
 
 
+@pytest.mark.parametrize("high,open_price,close,accepted",[
+    (34.619301,34.59,33.74,True),       # AA high rounded to 34.619 in quote metadata.
+    (34.619301,34.59,33.67,True),       # Exact low represented as 33.669998 in binary32.
+    (34.6197,34.59,33.74,False),        # Beyond the rounding interval.
+    (34.619301,34.65,33.74,False),      # Contradictory open remains a gap.
+    (34.619301,34.59,33.6699,False),    # Outside the range, even by less than $0.0005.
+])
+def test_quote_precision_preserves_daily_bounds(incomplete_daily,high,open_price,close,accepted):
+    data = incomplete_daily
+    data["meta"].update(regularMarketDayHigh=34.619,regularMarketDayLow=33.67,regularMarketPrice=close)
+    quote = data["indicators"]["quote"][0]
+    quote["open"][-1],quote["low"][-1],quote["high"][-1] = open_price,33.66999816894531,high
+    result = recovery_prices.fetch_daily("AA",date(2026,12,15))
+    assert bool(result.Close.iloc[-1] == close) == accepted
+
+
 @pytest.mark.parametrize("problem",["early","late","yesterday","wrong day","volume","high","range",
                                     "missing","split","dividend","basis","partial","zone"])
 def test_unverified_close_stays_missing_and_retryable(incomplete_daily,problem,tmp_path):
