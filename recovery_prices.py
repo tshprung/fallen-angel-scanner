@@ -30,6 +30,44 @@ def chart(symbol, params):
         raise ValueError("Quote identity or currency mismatch")
     return item
 
+def recover_regular_close(bars, data, end):
+    """Use the same response's closing print only for a matching, unadjusted final session."""
+    if len(bars) < 2 or bars.index[-1].date() != end:
+        return
+    last = bars.iloc[-1]
+    if not (pd.isna(last["Close"]) and pd.isna(last["Adj Close"])):
+        return
+    meta = data.get("meta", {})
+    stamp = meta.get("regularMarketTime")
+    if meta.get("exchangeTimezoneName") != "America/New_York" or type(stamp) is not int:
+        return
+    close_time = datetime.combine(end, time(16), NY)
+    if not close_time.timestamp() <= stamp < (close_time + timedelta(minutes=5)).timestamp():
+        return
+    # Never infer an adjustment across a split, distribution or changed price basis.
+    if last["Dividends"] or last["Capital Gains"]:
+        return
+    for split in data.get("events", {}).get("splits", {}).values():
+        if pd.Timestamp(split["date"], unit="s", tz="UTC").tz_convert(NY).date() == end:
+            return
+    prior = bars.iloc[-2]
+    if not (prior["Close"] > 0 and prior["Close"] == prior["Adj Close"]):
+        return
+    price = meta.get("regularMarketPrice")
+    if type(price) not in (int, float) or not np.isfinite(price) or price <= 0:
+        return
+    if not (last.get("Volume", 0) > 0 and last["Volume"] == meta.get("regularMarketVolume")):
+        return
+    for field in ("Low", "High"):
+        value = meta.get("regularMarketDay" + field)
+        if type(value) not in (int, float) or not np.isclose(last.get(field, np.nan), value, rtol=1e-6):
+            return
+    if not (0 < last["Low"] <= price <= last["High"] and last["Low"] <= last.get("Open", np.nan) <= last["High"]):
+        return
+    bars.loc[bars.index[-1], ["Close", "Adj Close"]] = price
+    bars.attrs["regular_close_recovered"] = True
+
+
 def fetch_daily(symbol, end, lookback_days=440):
     start = end - timedelta(days=lookback_days)
 
@@ -52,12 +90,14 @@ def fetch_daily(symbol, end, lookback_days=440):
             bars.at[day,name] += event["amount"]
     if not index.is_unique or not index.is_monotonic_increasing:
         raise ValueError("Invalid daily calendar")
+    recover_regular_close(bars, data, end)
     validate_price_bars(bars)
     return bars
 
 def collect(symbols, end, cache):
     folder = Path(cache) / end.isoformat()
     folder.mkdir(parents=True, exist_ok=True)
+    recovered = []
     def fetch(symbol):
         path = folder / (symbol + ".json")
         try:
@@ -65,12 +105,19 @@ def collect(symbols, end, cache):
                 raise ValueError("Invalid symbol")
             if not path.exists():
                 bars = fetch_daily(symbol, end)
+                if (bars.empty or bars.index[-1].date() != end or pd.isna(bars.Close.iloc[-1])
+                        or not np.isfinite(bars.Close.iloc[-1]) or bars.Close.iloc[-1] <= 0):
+                    raise ValueError(f"No verified close for {end}")
+                if bars.attrs.get("regular_close_recovered"):
+                    recovered.append(symbol)
                 atomic_json(path, json.loads(bars.to_json(orient="split", date_format="iso")))
             return symbol, None
         except (requests.RequestException, ValueError, KeyError, TypeError, IndexError) as exc:
             return symbol, str(exc)[:180]
     with ThreadPoolExecutor(max_workers=6) as pool:
         gaps = {s:e for s,e in pool.map(fetch, sorted(set(symbols))) if e}
+    if recovered:
+        print(f"Matched regular closing quotes for {len(recovered)} symbols on {end} (SPY: {'SPY' in recovered})")
     return folder, gaps
 
 def read_bars(folder, symbol):
