@@ -91,6 +91,43 @@ def test_digest_fills_three_slots_and_rotates_leads(tmp_path):
     assert "Watchlist lead, drop under 30%." in (tmp_path / "digest.html").read_text(encoding="utf-8")
 
 
+def test_decline_does_not_jump_rotation_and_watchlist_shows_context(tmp_path):
+    (tmp_path/"early.json").write_text('{"rows":[]}')
+    (tmp_path/"followup.json").write_text('{"rows":[]}')
+    (tmp_path/"coverage.json").write_text('{"date":"2026-12-14"}')
+    lead=dict(latest_close=17.,stable_reference=21.,watchlist_reason="drop under 30%")
+    leads=[dict(lead,ticker="SLIDE",price_context={"declining":True}),
+           dict(lead,ticker="LOW",price_context={"decade_percentile":12.7},financial_snapshot="Vendor data"),
+           dict(lead,ticker="OTHER"),dict(lead,ticker="RECENT")]
+    (tmp_path/"watchlist.json").write_text(json.dumps(leads))
+    _,tickers=delivery.compose_digest(tmp_path,datetime.now(timezone.utc),{"RECENT":"2026-12-11"})
+    assert tickers==["LOW","OTHER","RECENT"]
+    body=(tmp_path/"digest.html").read_text(encoding="utf-8")
+    assert "bottom 13%" in body and "Vendor data" in body and "Filings unreviewed" in body
+
+
+def test_digest_includes_support_alert_and_longer_price_context(tmp_path):
+    early=[dict(ticker="PLAB",latest_close=19.5,latest_reference=29.,stable_reference=28.38,
+                long_history={"older_median_to_peak":.8})]
+    (tmp_path/"early.json").write_text(json.dumps({"rows":early}))
+    (tmp_path/"followup.json").write_text('{"rows":[]}')
+    (tmp_path/"coverage.json").write_text('{"date":"2026-12-09"}')
+    (tmp_path/"support.json").write_text(json.dumps({
+        "GBX":{"level":35.,"price":36.,"signal":"Testing historical support"},
+        "NGVT":{"level":45.,"price":57.,"signal":None},
+    }))
+    _,tickers=delivery.compose_digest(tmp_path,datetime.now(timezone.utc))
+    assert tickers==["GBX","PLAB"]
+    body=(tmp_path/"digest.html").read_text(encoding="utf-8")
+    assert "Testing historical support around $35.00" in body
+    assert "Earlier three-year median $23.20 (+19.0% from reported price)." in body
+    updated = dict(early[0],quote={"price":19.28,"stable_reference":28.38,"reference":29.})
+    (tmp_path/"followup.json").write_text(json.dumps({"rows":[updated]}))
+    delivery.compose_digest(tmp_path,datetime.now(timezone.utc))
+    body=(tmp_path/"digest.html").read_text(encoding="utf-8")
+    assert "$19.28 (updated quote)" in body and "+47.2%" in body
+
+
 def test_smtp_verification_and_delivery_use_existing_recipient(tmp_path,monkeypatch):
     for name,val in {"SENDER_EMAIL":"from@example.org\r\n","SENDER_PASSWORD":"test",
                      "RECEIVER_EMAIL":"to@example.org\n"}.items():

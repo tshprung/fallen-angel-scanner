@@ -9,7 +9,7 @@ import pytest
 import recovery_followup as research
 import recovery_prices
 import recovery_watch as watch
-from recovery_prices import bounce_status, drop_events, historical_reference, pre_drop_median
+from recovery_prices import bounce_status, drop_events, historical_reference, historical_support, pre_drop_median
 from sec_filings import SourceUnavailable
 
 NOW = datetime(2026,11,23,15,tzinfo=timezone.utc)
@@ -87,6 +87,43 @@ def test_multiyear_reference_separates_spikes_from_repeated_prices():
                  long_history={"months":60,"near":10,"years_with_three":1})
     repeated = dict(e,long_history=result)
     assert watch.ranked([spike,repeated]) == [repeated,spike]
+
+
+def test_short_flat_range_after_long_slide_is_deprioritized_even_at_new_low():
+    prices = bars([80.]*1900+[60.]*252+[40.]*252+[25.]*252+[20.]*63+[12.]).Close
+    peak = prices.index[-2]
+    context = recovery_prices.recovery_context(prices,prices.index,peak,20.)
+    assert context["declining"] and context["decade_percentile"] < 1
+    slide = dict(nvda(),ticker="SLIDE",price_context=context,stable_reference=20.,latest_close=12.,
+                 latest_reference=20.)
+    typical = dict(slide,ticker="TYPICAL",price_context={},latest_close=16.)
+    assert watch.history_priority(slide) < 0 and "downtrend" in watch.history_note(slide)
+    assert watch.watchlist_batch([slide,typical],slide["day"])[0]["ticker"] == "TYPICAL"
+    assert watch.ranked([slide,dict(typical,latest_close=12.)])[0]["ticker"] == "TYPICAL"
+    shorter = recovery_prices.recovery_context(prices.iloc[-1000:],prices.index,peak,20.)
+    assert shorter == {"declining":True}
+    assert recovery_prices.recovery_context(prices.drop(prices.index[-120]),prices.index,peak,20.) == {}
+
+
+def test_decade_low_and_elevated_baseline_are_distinct():
+    prices = bars([20.]*2700+[25.]*63+[15.]).Close
+    peak = prices.index[-2]
+    context = recovery_prices.recovery_context(prices,prices.index,peak,25.)
+    lead = dict(nvda(),price_context=context,stable_reference=25.)
+    assert watch.history_priority(lead) > 0 and "Bottom unconfirmed" in watch.history_note(lead)
+    prices.iloc[:-820] = 10.
+    lead["price_context"] = recovery_prices.recovery_context(prices,prices.index,peak,25.)
+    assert "4–10 years ago" in watch.history_note(lead) and watch.history_priority(lead) == 0
+    partial = recovery_prices.recovery_context(prices.drop(prices.index[-1500]),prices.index,peak,25.)
+    assert "decade_percentile" not in partial and "elevated" not in partial
+    assert recovery_prices.recovery_context(prices.iloc[:-1],prices.index,peak,25.) == {}
+
+
+def test_financial_snapshot_requires_complete_usd_values():
+    info=dict(financialCurrency="USD",totalDebt=2e9,totalCash=3e8,operatingCashflow=-1e8)
+    assert "debt 2,000.0, cash 300.0, trailing operating cash flow -100.0" in watch.financial_snapshot(info)
+    for bad in (dict(totalDebt=None),dict(financialCurrency="EUR"),dict(totalCash=float("nan"))):
+        assert watch.financial_snapshot(info | bad) is None
 
 
 def test_history_counts_only_complete_pre_drop_year():
@@ -175,6 +212,27 @@ def test_bounce_uses_completed_sessions_only():
     assert "incomplete" in bounce_status(h.drop(h.index[1]),h.index,day)
 
 
+@pytest.mark.parametrize(("last_closes","signal"), [
+    ([45.,40.,35.],"Testing historical support"),
+    ([35.,36.,37.],"Bounce attempt near support"),
+    ([47.,45.,43.],None),
+    ([38.,35.,31.],None),
+])
+def test_support_requires_separate_confirmed_prior_lows(last_closes,signal):
+    history=bars([50.]*297+last_closes).Close
+    calendar=history.index
+    history.iloc[[40,125]]=35.
+    support=historical_support(history,calendar)
+    if last_closes[-1]==31.:
+        assert support is None
+    else:
+        assert support=={"level":35.,"signal":signal}
+    assert historical_support(history,calendar,historical_through=str(calendar[100].date())) is None
+    assert historical_support(history.drop(calendar[151]),calendar) is None
+    history.iloc[40]=50.
+    assert historical_support(history,calendar) is None
+
+
 def test_vendor_debt_units_do_not_support_high_debt_claim():
     info={"sector":"Technology","industry":"Semiconductors","debtToEquity":14.31,"totalDebt":100}
     assert "Leverage unverified" in watch.research_hold(info)
@@ -225,6 +283,35 @@ def test_crocs_guidance_and_acceptance_cutoff(monkeypatch):
     packet,docs=research.evidence("CROX",datetime(2025,8,8,20,tzinfo=timezone.utc),CrocsSEC())
     assert "11% to 9%" in packet and "3.4%" in packet and len(docs)==2
     assert all("later" not in url for _,url in docs)
+
+def test_unmatched_newer_results_linked_without_clearing_hold(monkeypatch,tmp_path):
+    class LaterResults(CrocsSEC):
+        def get_json(self,url):
+            payload,_=super().get_json(url)
+            if "filings" in payload:
+                block=payload["filings"]["recent"]
+                block["items"][-1]="2.02,9.01"
+                block["acceptanceDateTime"][-1]="2025-08-26T14:00:00Z"
+                block["filingDate"][-1]="2025-08-26"
+                block["items"][1]="9.01"
+            return payload,None
+    monkeypatch.setattr(research,"SecClient",LaterResults)
+    monkeypatch.setattr(research,"refresh",lambda *a:None)
+    monkeypatch.setattr(research,"model_call",lambda *a:pytest.fail("Unmatched SEC report"))
+    event=dict(nvda(),ticker="CROX",key="CROX@2025-08-25")
+    cutoff=datetime(2025,8,26,14,tzinfo=timezone.utc)
+    state={"watch":{event["key"]:event},"early_seen":[event["key"]]}
+    earlier,=research.followup(state,cutoff.replace(hour=13))
+    assert not earlier["sources"]
+    row,=research.followup(state,cutoff)
+    assert row["status"]=="Research hold"
+    preview(tmp_path,"early",[])
+    preview(tmp_path,"followup",[row])
+    (tmp_path/"coverage.json").write_text('{"date":"2025-08-26"}')
+    watch.compose_digest(tmp_path,cutoff)
+    body=(tmp_path/"digest.html").read_text(encoding="utf-8")
+    assert "0001334036-25-000099-index.htm" in body and "Research hold" in body
+
 
 def test_missing_evidence_is_a_visible_hold(monkeypatch,tmp_path):
     e=nvda()

@@ -94,7 +94,68 @@ def historical_reference(bars, calendar, event):
         return None
     near = prices.between(.9*adjusted.at[peak], 1.1*adjusted.at[peak])
     blocks = (len(periods)-len(near)+np.arange(len(near)))//12
-    return {"months":len(near), "near":int(near.sum()), "years_with_three":int((near.groupby(blocks).sum()>=3).sum())}
+    older = prices.iloc[-39:-3]
+    return {"months":len(near), "near":int(near.sum()), "years_with_three":int((near.groupby(blocks).sum()>=3).sum()),
+            "older_median_to_peak":float(older.median()/adjusted.at[peak]) if len(older)==36 else None}
+
+
+def recovery_context(adjusted, calendar, peak_day, baseline):
+    """Compare the pre-drop range to independent history and the close to its own decade."""
+    end = calendar[-1]
+    peak = pd.Timestamp(peak_day)
+    if peak not in calendar or adjusted.empty or adjusted.index[-1] != end:
+        return {}
+    prices = adjusted.reindex(calendar)
+    def complete(series):
+        return bool(len(series) and (np.isfinite(series) & (series > 0)).all())
+
+    context = {}
+    # Exclude the 63 sessions that formed the baseline from all trend comparisons.
+    before = prices.loc[:peak].iloc[:-63]
+    prior = before.iloc[-3*252:]
+    if len(prior) == 3*252 and complete(prior):
+        first, middle, last = np.median(prior.to_numpy().reshape(3,252), axis=1)
+        context["declining"] = bool(middle <= .9*first and last <= .9*middle
+                                    and (baseline or prices.at[peak]) <= .9*last)
+    start = end - pd.DateOffset(years=10)
+    decade = prices.loc[start:]
+    if calendar[0] <= start and len(decade) >= 2450 and complete(decade):
+        context["decade_percentile"] = round(100 * float((decade <= decade.iloc[-1]).mean()), 1)
+        older = decade.loc[decade.index < end - pd.DateOffset(years=3)]
+        if baseline and len(older) >= 6*252:
+            context["elevated"] = bool(baseline >= 1.5 * older.median())
+    return context
+
+
+def historical_support(adjusted, calendar, historical_through=None):
+    """Find repeated closing lows followed by rebounds, then check for a new test."""
+    closes = adjusted.reindex(calendar[-1260:])
+    closes = closes.loc[closes.index >= adjusted.index[0]] if not adjusted.empty else closes.iloc[:0]
+    if len(closes)<252 or not (np.isfinite(closes) & (closes>0)).all():
+        return None
+
+    lows = closes.eq(closes.rolling(21, center=True).min())
+    prices = closes.to_numpy()
+    pivots = [(i, prices[i]) for i in np.flatnonzero(lows.to_numpy()) if 10<=i<len(prices)-30
+              and (historical_through is None or closes.index[i]<=pd.Timestamp(historical_through))
+              and prices[i+1:i+31].max()>=1.10*prices[i]]
+    levels = set()
+    for i, low in pivots:
+        for earlier, old_low in pivots:
+            if i-earlier>=40 and 0.94<=low/old_low<=1.06:
+                levels.add(float((low+old_low)/2))
+    # Freeze the zone choice across the last three closes to evaluate a bounce.
+    possible = [level for level in levels if level<=1.05*prices[-3] and level<=1.05*prices[-1]]
+    if not possible:
+        return None
+    level = max(possible)
+    lower, upper = .95*level, 1.05*level
+    signal = None
+    if lower<=prices[-3]<=upper and prices[-3]<prices[-2]<prices[-1] and prices[-1]<=1.10*level:
+        signal = "Bounce attempt near support"
+    elif lower<=prices[-1]<=upper and prices[-2]>upper:
+        signal = "Testing historical support"
+    return {"level":level,"signal":signal}
 
 
 def pre_drop_median(adjusted, calendar, peak_day):

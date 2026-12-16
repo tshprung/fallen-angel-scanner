@@ -110,6 +110,15 @@ def model_call(model, prompt, ticker, wallet, fingerprint):
         raise SourceUnavailable("Empty model response")
     return answer
 
+class UnmatchedResults(SourceUnavailable):
+    """Direct the reader to a later results disclosure without clearing the hold."""
+    def __init__(self, cik, row):
+        accession = row["accessionNumber"]
+        self.source = ("Results 8-K · "+row["filingDate"],
+                       f"https://www.sec.gov/Archives/edgar/data/{cik}/{accession.replace('-', '')}/{accession}-index.htm")
+        super().__init__("Newer earnings disclosure requires review")
+
+
 def filings_for(ticker,cutoff,sec):
     mapping,_=sec.get_json(SEC_MAPPING)
     matches={int(row[mapping["fields"].index("cik")]) for row in mapping["data"]
@@ -131,6 +140,10 @@ def filings_for(ticker,cutoff,sec):
     report=max(periodic,key=lambda r:(r["reportDate"],r["accepted_at"]))
     if (cutoff.date()-utc(report["reportDate"]).date()).days>145:
         raise SourceUnavailable("Current reporting period unverified")
+    newer_results = [r for r in rows if r["form"] == "8-K" and "2.02" in r["items"]
+                     and utc(r["filingDate"]) > utc(report["filingDate"]) + timedelta(days=7)]
+    if newer_results:
+        raise UnmatchedResults(cik, max(newer_results, key=lambda r: utc(r["accepted_at"])))
     releases=[r for r in rows if r["form"]=="8-K" and "2.02" in r["items"]
               and abs((utc(r["filingDate"])-utc(report["filingDate"])).days)<=7]
     if len(releases)!=1:
@@ -256,7 +269,11 @@ def followup(state,now):
         except (SourceUnavailable,ValueError,KeyError,requests.RequestException) as exc:
             brief=str(exc) if isinstance(exc,SourceUnavailable) else "Research source or review unavailable. Evidence incomplete."
             status="Research hold"
-            fingerprint=sha256((status+brief).encode()).hexdigest()
+            evidence_id = ""
+            if isinstance(exc,UnmatchedResults):
+                sources=[exc.source]
+                evidence_id=exc.source[1]
+            fingerprint=sha256((status+brief+evidence_id).encode()).hexdigest()
             if reviewed.get(e["key"])==fingerprint: continue
         updates.append(dict(e,brief=brief,business_summary=business_summary,status=status,sources=sources,
                             quote=refresh(e,now),fingerprint=fingerprint))
