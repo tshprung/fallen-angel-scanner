@@ -153,6 +153,18 @@ def test_moderate_drawdown_and_watchlist_safety():
     assert rows[1]["watchlist_reason"]=="drop under 30%, no stable pre-drop range"
 
 
+def test_watchlist_prioritizes_remaining_gap_to_stable_median():
+    session = "2026-12-11"
+    base = dict(day=session, latest_day=session, latest_close=80., stable_reference=100.,
+                latest_reference=105., drop=-25., cap=1e9)
+    deeper_drop = dict(base, ticker="BOUNCE", drop=-29., latest_close=84.)
+    more_room = dict(base, ticker="ROOM", drop=-20., latest_close=75.)
+    goal = dict(base, ticker="GOAL", day="2026-12-10", latest_close=70.)
+    spike = dict(base, ticker="SPIKE", stable_reference=None, latest_reference=160.)
+    rows = watch.watchlist_batch([deeper_drop, more_room, goal, spike], session)
+    assert [row["ticker"] for row in rows] == ["GOAL", "ROOM", "BOUNCE", "SPIKE"]
+
+
 def test_bounce_uses_completed_sessions_only():
     h=bars([100.,90.,95.,98.])
     day=h.index[0]
