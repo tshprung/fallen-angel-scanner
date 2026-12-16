@@ -234,10 +234,8 @@ def followup(state,now):
     from recovery_watch import DAILY_LIMIT, ranked, available_today, meets_recovery_goal
     seen=set(state.get("early_seen",[])); reviewed=state.get("reviewed",{})
     sec=SecClient()
-    updates=[]; touched=set()
+    updates=[]
     for e in ranked(state.get("watch",{}).values()):
-        if e["ticker"] in touched: continue
-        touched.add(e["ticker"])
         if (e["key"] not in seen or not meets_recovery_goal(e)
             or not available_today(state,e["ticker"],now.astimezone(NY).date().isoformat())): continue
         today=set(state.get("audience",{}).get(now.astimezone(NY).date().isoformat(),[]))
@@ -253,10 +251,11 @@ def followup(state,now):
             wallet=Wallet()
             draft=model_call(MODEL,prompt,e["ticker"],wallet,fingerprint)
             answer=model_call(REVIEW_MODEL,prompt+"\nAudit against the filings. Return four short fields, at most "
-                              "12 words each. business_change: what materially changed versus the earlier business, "
+                              "9 words each. business_change: what materially changed versus the earlier business, "
                               "using a comparable result or delivered milestone; identify forecasts as such. "
-                              "issue_outlook: dated evidence that a disclosed setback may resolve or persist; "
-                              "say 'Duration unknown' if timing is unsupported. risk: biggest financing, dilution, or earnings risk. checkpoint: measurable evidence "
+                              "issue_outlook: classify the business setback as possibly temporary or structural risk "
+                              "only with dated evidence explaining why. Otherwise say 'Duration unknown'. "
+                              "risk: biggest financing, dilution, or earnings risk. Distinguish borrowings from leases. checkpoint: measurable evidence "
                               "needed to justify higher expectations within 12 months. Say unknown if unsupported. "
                               "Never infer what caused a market move or estimate rebound odds. Draft:\n"+draft,e["ticker"],wallet,fingerprint)
             parsed=json.loads(answer)

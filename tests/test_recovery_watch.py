@@ -178,7 +178,7 @@ def test_decade_low_and_elevated_baseline_are_distinct():
     peak = prices.index[-2]
     context = recovery_prices.recovery_context(prices,prices.index,peak,25.)
     lead = dict(nvda(),price_context=context,stable_reference=25.)
-    assert watch.history_priority(lead) > 0 and "Bottom unconfirmed" in watch.history_note(lead)
+    assert watch.history_priority(lead) > 0 and "10y bottom" in watch.history_note(lead)
     prices.iloc[:-820] = 10.
     lead["price_context"] = recovery_prices.recovery_context(prices,prices.index,peak,25.)
     assert "4–10 years ago" in watch.history_note(lead) and watch.history_priority(lead) == 0
@@ -189,7 +189,7 @@ def test_decade_low_and_elevated_baseline_are_distinct():
 
 def test_financial_snapshot_requires_complete_usd_values():
     info=dict(financialCurrency="USD",totalDebt=2e9,totalCash=3e8,operatingCashflow=-1e8)
-    assert "debt 2,000.0, cash 300.0, trailing operating cash flow -100.0" in watch.financial_snapshot(info)
+    assert "Debt $2,000.0M (lease split unknown), cash $300.0M" in watch.financial_snapshot(info)
     for bad in (dict(totalDebt=None),dict(financialCurrency="EUR"),dict(totalCash=float("nan"))):
         assert watch.financial_snapshot(info | bad) is None
 

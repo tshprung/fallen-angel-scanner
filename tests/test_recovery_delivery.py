@@ -71,7 +71,7 @@ def test_one_daily_digest(tmp_path, early, followup, expected):
     body=(tmp_path / "digest.html").read_text(encoding="utf-8")
     assert body.count("<b>") == len(expected)
     for ticker in followup:
-        assert ticker+" upside unknown</b> · Research hold. Debt unverified." in body
+        assert ticker+" $10.00 (close) upside unknown</b> · Research hold. Debt unverified." in body
     pending=tmp_path / "pending" / "digest.eml"
     delivery.queue_message("digest",tmp_path,pending)
     assert pending.exists()
@@ -88,7 +88,7 @@ def test_digest_fills_three_slots_and_rotates_leads(tmp_path):
     (tmp_path / "watchlist.json").write_text(json.dumps(leads))
     session,tickers=delivery.compose_digest(tmp_path,datetime.now(timezone.utc),{"RECENT":"2026-12-03"})
     assert session=="2026-12-04" and tickers==["MATCH","FIRST","SECOND"]
-    assert "Watchlist lead, drop under 30%." in (tmp_path / "digest.html").read_text(encoding="utf-8")
+    assert "Filings unreviewed." in (tmp_path / "digest.html").read_text(encoding="utf-8")
 
 
 def test_decline_does_not_jump_rotation_and_watchlist_shows_context(tmp_path):
@@ -120,7 +120,7 @@ def test_digest_includes_support_alert_and_longer_price_context(tmp_path):
     assert tickers==["GBX","PLAB"]
     body=(tmp_path/"digest.html").read_text(encoding="utf-8")
     assert "Testing historical support around $35.00" in body
-    assert "Earlier three-year median $23.20 (+19.0% from reported price)." in body
+    assert "3y median $23.20 (+19.0%)." in body
     updated = dict(early[0],quote={"price":19.28,"stable_reference":28.38,"reference":29.})
     (tmp_path/"followup.json").write_text(json.dumps({"rows":[updated]}))
     delivery.compose_digest(tmp_path,datetime.now(timezone.utc))
