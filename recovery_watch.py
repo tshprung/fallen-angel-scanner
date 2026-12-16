@@ -19,7 +19,8 @@ from fallen_angel_scanner import (debt_filter_applies, is_biotechnology_company,
                                  not_penny_delist_risk, passes_avg_dollar_liquidity,
                                  profitability_signals, should_exclude_for_leverage)
 from recovery_prices import (NY, SECTOR_FUNDS, bounce_status, collect, distribution_adjusted_close,
-                             drop_events, fetch_daily, historical_reference, historical_support, pre_drop_median, read_bars)
+                             drop_events, fetch_daily, historical_reference, historical_support,
+                             pre_drop_median, read_bars, recovery_context)
 from review_holds import load_review_holds
 from tickers_config import get_min_market_cap_usd
 from paper_sessions import next_paper_session
@@ -71,6 +72,17 @@ def eligible(info, symbol, bars, liquidity_floor):
 
 def fetch_profile(ticker):
     return yf.Ticker(ticker).get_info()
+
+def financial_snapshot(info):
+    """Unverified vendor indicators only. Missing data must never imply zero debt."""
+    fields = ("totalDebt", "totalCash", "operatingCashflow")
+    values = [info.get(field) for field in fields]
+    if not all(type(v) in (float,int) and math.isfinite(v) for v in values):
+        return None
+    debt, cash, flow = values
+    if info.get("financialCurrency") != "USD" or min(debt,cash) < 0:
+        return None
+    return f"Vendor data ($M) · debt {debt/1e6:,.1f}, cash {cash/1e6:,.1f}, trailing operating cash flow {flow/1e6:+,.1f}."
 
 def scan(directory, cache, state, now, profile=fetch_profile):
     from scanner_policy import get_min_avg_dollar_volume_usd_with_extension, _load_extension
@@ -140,7 +152,8 @@ def scan(directory, cache, state, now, profile=fetch_profile):
                 event["first_trade_year"] = datetime.fromtimestamp(first_trade, NY).year
             event.update(ticker=ticker, name=info.get("shortName") or ticker, key=key, cap=info["marketCap"],
                          sector=info["sector"], peer=comparable, peer_move=peer_move, hold=research_hold(info,known.get(ticker)),
-                         latest_close=float(bars.Close.iloc[-1]), latest_day=end.isoformat())
+                         latest_close=float(bars.Close.iloc[-1]), latest_day=end.isoformat(),
+                         financial_snapshot=financial_snapshot(info), profile_day=end.isoformat())
             return ticker,event,None
         except Exception as exc:
             return ticker,None,type(exc).__name__+": "+str(exc)[:140]
@@ -162,6 +175,9 @@ def scan(directory, cache, state, now, profile=fetch_profile):
     # Refresh previously alerted prices while waiting for a filing; retire old episodes.
     for key,event in list(watch.items()):
         ticker=event["ticker"]
+        event.pop("price_context", None)
+        if event.get("profile_day") != end.isoformat():
+            event.pop("financial_snapshot", None)
         if ticker in known:
             event["hold"] = known[ticker]["reason"]
         event["stable_reference"] = None
@@ -181,25 +197,32 @@ def scan(directory, cache, state, now, profile=fetch_profile):
                              stable_reference=baseline, baseline_to_peak=baseline/reference if baseline else None,
                              latest_reference=float(reference) if pd.notna(reference) and reference > 0 else None,
                              chart=bounce_status(bars,calendar,event["day"]))
-    missing = [e for e in watch.values() if meets_recovery_goal(e)
-               and "older_median_to_peak" not in (e.get("long_history") or {})]
+    # Include near misses as well as full alerts, without fetching a decade for the universe.
+    candidates = [e for e in [*watch.values(), *fallback] if meets_recovery_goal(e)
+                  or (not e.get("hold") and e.get("latest_close") and e.get("latest_reference")
+                      and e["latest_close"] <= (e.get("stable_reference") or e["latest_reference"])*(1-WATCHLIST_DROP))]
     tracked = json.loads(Path("recovery_support_watch.json").read_text(encoding="utf-8"))
     support = {}
-    if missing or tracked:
+    if candidates or tracked:
         def history(ticker):
             try:
-                return fetch_daily(ticker, end, lookback_days=2000)
+                return fetch_daily(ticker, end, lookback_days=3700)
             except (requests.RequestException, ValueError, KeyError, TypeError, IndexError):
                 return None
         benchmark = history("SPY")
-        if benchmark is not None:
-            tickers = sorted({e["ticker"] for e in missing} | set(tracked))
+        if benchmark is not None and not benchmark.empty and benchmark.index[-1] == calendar[-1]:
+            tickers = sorted({e["ticker"] for e in candidates} | set(tracked))
             with ThreadPoolExecutor(max_workers=3) as pool:
                 histories = dict(zip(tickers, pool.map(history, tickers)))
-            for e in missing:
+            for e in candidates:
                 bars = histories[e["ticker"]]
-                if bars is not None:
+                if bars is not None and not bars.empty:
                     try:
+                        if bars.index[-1] != calendar[-1] or not math.isclose(
+                                bars.Close.iloc[-1], e["latest_close"], rel_tol=1e-5):
+                            continue
+                        e["price_context"] = recovery_context(distribution_adjusted_close(bars),
+                                                              benchmark.index, e["peak_day"], e.get("stable_reference"))
                         e["long_history"] = historical_reference(bars, benchmark.index, e)
                     except (ValueError, KeyError, IndexError):
                         e["long_history"] = None
@@ -236,7 +259,7 @@ def ranked(events):
         sessions = e.get("near_reference_sessions")
         history = e.get("long_history") or {}
         repeated = history.get("years_with_three", 0) >= 2
-        return (e["day"], not e.get("hold"), meets_goal, repeated, history.get("years_with_three", 0),
+        return (e["day"], not e.get("hold"), meets_goal, history_priority(e), repeated, history.get("years_with_three", 0),
                 sessions if sessions is not None else -1,
                 e["cap"], e["ticker"])
     return sorted(events, key=priority, reverse=True)
@@ -273,11 +296,23 @@ def meets_recovery_goal(event):
     return bool(baseline and close and baseline >= 1.4 * close)
 
 
+def history_priority(event):
+    context = event.get("price_context") or {}
+    # A new low in a sustained slide is not a reason to raise priority.
+    if context.get("declining"):
+        return -1
+    if (event.get("stable_reference") and not context.get("elevated")
+            and context.get("decade_percentile", 100) <= 15):
+        return 1
+    return 0
+
+
 def watchlist_priority(event):
     """Prefer the 40% recovery threshold, then recency and remaining median gap."""
     median = event.get("stable_reference")
     gap = median / event["latest_close"] - 1 if median else 0
-    return (bool(median), meets_recovery_goal(event), event["day"], gap,
+    priority = history_priority(event)
+    return (priority >= 0, bool(median), meets_recovery_goal(event), priority, event["day"], gap,
             -event["drop"], event.get("cap", 0), event["ticker"])
 
 
@@ -345,6 +380,17 @@ def compose(directory, kind, rows, coverage, now):
     write_report(directory,kind,subject,parts,rows,now)
 
 
+def history_note(event):
+    context = event.get("price_context") or {}
+    if context.get("declining"):
+        return " Multi-year downtrend. A short pause may be misleading."
+    if context.get("elevated"):
+        return " Pre-drop median ≥50% above the median from 4–10 years ago."
+    if context.get("decade_percentile", 100) <= 15:
+        return f" Close in bottom {max(1,math.ceil(context['decade_percentile']))}% of 10-year adjusted prices. Bottom unconfirmed."
+    return ""
+
+
 def compose_digest(directory, now, last_shown=None):
     companies = {}
     for stage in ("early", "followup"):
@@ -371,7 +417,10 @@ def compose_digest(directory, now, last_shown=None):
     if watchlist_path.exists():
         leads = json.loads(watchlist_path.read_text(encoding="utf-8"))
         last_shown = last_shown or {}
-        for lead in sorted(leads,key=lambda event:last_shown.get(event["ticker"],"")):
+        def rotation(event):
+            priority = history_priority(event)
+            return (priority < 0, last_shown.get(event["ticker"],""))
+        for lead in sorted(leads,key=rotation):
             if len(companies) == DAILY_LIMIT:
                 break
             if lead["ticker"] not in reviewed_tickers:
@@ -389,9 +438,9 @@ def compose_digest(directory, now, last_shown=None):
                          f"around {money(technical['level'])}, close {money(technical['price'])}. "
                          "Recovery unconfirmed.</p>")
             continue
-        support_note = ""
+        support_note = history_note(event)
         if technical:
-            support_note = f" Historical support near {money(technical['level'])}."
+            support_note += f" Historical support near {money(technical['level'])}."
             if technical["signal"]:
                 support_note += f" {escape(technical['signal'])}."
         price, reference = event.get("latest_close"), event.get("stable_reference")
@@ -401,14 +450,21 @@ def compose_digest(directory, now, last_shown=None):
         upside = f"{100*(reference/price-1):+.1f}%" if price and reference else "upside unknown"
         if event.get("watchlist_reason"):
             comparison = f" · {upside} to pre-drop median" if reference else ""
+            snapshot = escape(event.get("financial_snapshot") or "")
             parts.append(f"<p><b>{escape(ticker)}</b> · {money(price)}{comparison}. "
-                         f"Watchlist lead, {escape(event['watchlist_reason'])}. Filings unreviewed.{support_note}</p>")
+                         f"Watchlist lead, {escape(event['watchlist_reason'])}. Filings unreviewed.{support_note} {snapshot}</p>")
             continue
         status = event.get("status") or ("Research hold" if event.get("hold") else "Research pending")
         note = (event.get("brief") or event.get("hold") or "").strip().splitlines()
         summary = note[0] if note and len(note[0].split()) <= 24 else ""
         if reference:
-            level = f"Pre-drop median {money(reference)}."
+            origin = ""
+            if price:
+                origin = money(price)
+                if event.get("quote") and price != event.get("latest_close"):
+                    origin += " (updated quote)"
+                origin += " → "
+            level = f"{origin}Pre-drop median {money(reference)}."
         else:
             level = "Long-term price history unverified."
         comparison = event.get("business_summary")
@@ -417,7 +473,15 @@ def compose_digest(directory, now, last_shown=None):
                          f"{escape(comparison['business_change'])} {escape(comparison.get('issue_outlook','Duration unknown.'))} Risk: {escape(comparison['risk'])} "
                          f"Watch: {escape(comparison['checkpoint'])}</p>")
         else:
-            parts.append(f"<p><b>{escape(ticker)} {upside}</b> · {escape(status)}. {escape(summary)} {level}</p>")
+            if summary and not summary.endswith((".", "!", "?")):
+                summary += "."
+            link = ""
+            if status == "Research hold" and event.get("sources"):
+                label, url = event["sources"][0]
+                if url.startswith("https://www.sec.gov/Archives/edgar/data/"):
+                    link = f' <a href="{escape(url,quote=True)}">{escape(label)}</a>'
+            snapshot = escape(event.get("financial_snapshot") or "")
+            parts.append(f"<p><b>{escape(ticker)} {upside}</b> · {escape(status)}. {escape(summary)} {level}{link} {snapshot}</p>")
         if support_note:
             parts.append(f"<p>{support_note.strip()}</p>")
         older_ratio = (event.get("long_history") or {}).get("older_median_to_peak")
