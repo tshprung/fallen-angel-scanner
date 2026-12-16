@@ -13,6 +13,7 @@ import ssl
 
 from fallen_angel_scanner import SMTP_SERVER, SMTP_PORT
 from recovery_watch import compose_digest, latest_session
+from recovery_business import business_context
 from ai_research import atomic_json
 
 
@@ -93,7 +94,8 @@ if __name__ == "__main__":
         if args.action == "queue":
             directory = Path("data/recovery")
             state = json.loads(state_path.read_text(encoding="utf-8"))
-            session,tickers = compose_digest(directory, datetime.now(timezone.utc), state.get("last_shown"))
+            session,tickers = compose_digest(directory, datetime.now(timezone.utc), state.get("last_shown"),
+                                             business_lookup=business_context)
             queue_message(args.kind, directory, path)
             cutoff = (date.fromisoformat(session)-timedelta(days=45)).isoformat()
             last_shown = {k:v for k,v in state.get("last_shown",{}).items() if v>=cutoff}
