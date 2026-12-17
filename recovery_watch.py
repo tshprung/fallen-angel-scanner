@@ -14,6 +14,7 @@ import pandas as pd
 import requests
 import yfinance as yf
 
+from recovery_business import BROAD_INDUSTRIES, optional, quarter_end
 from ai_research import atomic_json
 from fallen_angel_scanner import (debt_filter_applies, is_biotechnology_company, is_tradeable_equity,
                                  not_penny_delist_risk, passes_avg_dollar_liquidity,
@@ -83,6 +84,19 @@ def financial_snapshot(info):
     if info.get("financialCurrency") != "USD" or min(debt,cash) < 0:
         return None
     return f"Debt ${debt/1e6:,.1f}M (lease split unknown), cash ${cash/1e6:,.1f}M."
+
+
+def operating_flags(info, ticker, as_of):
+    flow = info.get("operatingCashflow")
+    growth = info.get("revenueGrowth")
+    if not (type(flow) in (float,int) and math.isfinite(flow) and flow < 0):
+        return {}
+    flags = {"negative_cash_flow": True}
+    if (type(growth) in (float,int) and math.isfinite(growth) and growth < 0
+            and optional(lambda: quarter_end(info,ticker,as_of))):
+        flags["falling_sales"] = True
+    return flags
+
 
 def scan(directory, cache, state, now, profile=fetch_profile):
     from scanner_policy import get_min_avg_dollar_volume_usd_with_extension, _load_extension
@@ -154,9 +168,9 @@ def scan(directory, cache, state, now, profile=fetch_profile):
                          sector=info["sector"], peer=comparable, peer_move=peer_move, hold=research_hold(info,known.get(ticker)),
                          latest_close=float(bars.Close.iloc[-1]), latest_day=end.isoformat(),
                          financial_snapshot=financial_snapshot(info), profile_day=end.isoformat())
-            flow = info.get("operatingCashflow")
-            if type(flow) in (float,int) and math.isfinite(flow) and flow < 0:
-                event["negative_cash_flow"] = True
+            event.update(operating_flags(info, ticker, now.astimezone(NY).date()))
+            if info.get("industryKey") not in BROAD_INDUSTRIES:
+                event["industry"] = info.get("industry")
             return ticker,event,None
         except Exception as exc:
             return ticker,None,type(exc).__name__+": "+str(exc)[:140]
@@ -177,6 +191,7 @@ def scan(directory, cache, state, now, profile=fetch_profile):
         if event.get("profile_day") != end.isoformat():
             event.pop("financial_snapshot", None)
             event.pop("negative_cash_flow", None)
+            event.pop("falling_sales", None)
         if ticker in known:
             event["hold"] = known[ticker]["reason"]
         event["stable_reference"] = None
@@ -323,8 +338,9 @@ def meets_recovery_goal(event):
 
 def history_priority(event):
     context = event.get("price_context") or {}
-    # A new low in a sustained slide is not a reason to raise priority.
-    if context.get("declining"):
+    # Keep these leads available for review without rewarding a low that
+    # coincides with both contracting sales and negative operating cash flow.
+    if context.get("declining") or (event.get("negative_cash_flow") and event.get("falling_sales")):
         return -1
     if (event.get("stable_reference") and not context.get("elevated")
             and context.get("decade_percentile", 100) <= 15):
@@ -425,6 +441,11 @@ def brief_company(event, technical=None):
     price = quote.get("price") or event.get("latest_close")
     reference = quote.get("stable_reference") if quote else event.get("stable_reference")
     heading = ticker
+    name = event.get("name")
+    if name and name != event["ticker"]:
+        heading += " · " + escape(name)
+    if event.get("industry"):
+        heading += " · " + escape(event["industry"])
     details = []
     if event.get("support_alert"):
         details.append(f"{technical['signal']} around {money(technical['level'])}, "
@@ -432,7 +453,7 @@ def brief_company(event, technical=None):
         details.append("Filings unreviewed.")
     else:
         if price:
-            heading += " " + money(price)
+            heading += (" · " if heading != ticker else " ") + money(price)
             if quote and price != event.get("latest_close"):
                 heading += " (updated quote)"
             elif "quote" in event and not quote:
@@ -489,7 +510,8 @@ def brief_company(event, technical=None):
     elif "business_context" in event:
         lines.append("Debt breakdown unavailable.")
     if event.get("negative_cash_flow"):
-        lines.append("Negative trailing operating cash flow.")
+        lines.append("Falling sales and negative trailing operating cash flow." if event.get("falling_sales")
+                     else "Negative trailing operating cash flow.")
     return "<p>" + "<br>".join(lines) + "</p>"
 
 
@@ -534,7 +556,6 @@ def compose_digest(directory, now, last_shown=None, business_lookup=None):
     if not count:
         parts.append("<p>No recovery setups or watchlist leads found.</p>")
     if business_lookup and companies:
-        from recovery_business import optional
         parts.append("<p>Pre-drop medians aren't forecasts. Vendor figures · sales vs last year's quarter.</p>")
         for ticker, event in companies.items():
             event["business_context"] = optional(lambda: business_lookup(ticker, now.astimezone(NY).date())) or {}
@@ -552,7 +573,7 @@ def write_report(directory, kind, subject, parts, rows, now):
     msg=EmailMessage(policy=SMTP)
     msg["Subject"]=subject
     from lxml import html
-    msg.set_content(html.fromstring(body.replace("</p>","</p>\n").replace("</h2>","</h2>\n")).text_content())
+    msg.set_content(html.fromstring(body.replace("<br>","\n").replace("</p>","</p>\n").replace("</h2>","</h2>\n")).text_content())
     msg.add_alternative(body,subtype="html")
     (directory/(kind+".eml")).write_bytes(msg.as_bytes())
     (directory/(kind+".html")).write_text(body,encoding="utf-8")
