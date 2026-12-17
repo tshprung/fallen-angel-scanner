@@ -16,6 +16,10 @@ PEER_GROUPS = (
     ("FSLR", "ENPH", "SEDG"), ("NVDA", "AMD", "INTC"),
 )
 
+# These classifications span unrelated products. A shared key alone does not
+# support a sales comparison or the "possibly cyclical" interpretation.
+BROAD_INDUSTRIES = {"specialty-business-services", "conglomerates", "other-industrial-metals-mining"}
+
 
 def number(value):
     return not isinstance(value, (str, bool)) and pd.notna(value) and math.isfinite(value)
@@ -110,7 +114,8 @@ def peer_choices(ticker, industry):
     for group in PEER_GROUPS:
         if ticker in group:
             return [t for t in group if t != ticker]
-    if not isinstance(industry,str) or not re.fullmatch(r"[a-z0-9-]+",industry):
+    if (not isinstance(industry,str) or industry in BROAD_INDUSTRIES
+            or not re.fullmatch(r"[a-z0-9-]+",industry)):
         return []
     return [t for t in yf.Industry(industry).top_companies.index
             if t != ticker and re.fullmatch(r"[A-Z][A-Z0-9-]{0,9}", t)][:2]

@@ -56,6 +56,50 @@ def test_peer_requires_aligned_current_quarters_and_same_industry():
     assert business.quarter_end(profile("AAP","2025-12-31"),"AAP",AS_OF) is None
 
 
+def test_broad_category_does_not_make_uniforms_a_dolby_peer(monkeypatch):
+    monkeypatch.setattr(business.yf,"Industry",lambda *a:pytest.fail("Unrelated businesses"))
+    assert business.peer_choices("DLB","specialty-business-services") == []
+    assert "ORLY" in business.peer_choices("AAP","auto-parts")
+
+
+@pytest.mark.parametrize("flow,growth,day,priority", [
+    (-34e6,-.069,"2026-09-30",-1),
+    (34e6,-.069,"2026-09-30",1),
+    (-34e6,.05,"2026-09-30",1),
+    (-34e6,-.069,"2025-09-30",1),
+    (-34e6,float("nan"),"2026-09-30",1),
+    (None,-.069,"2026-09-30",1),
+])
+def test_low_priority_uses_both_current_operating_signals(flow,growth,day,priority):
+    info = dict(profile("TEST",day,growth),operatingCashflow=flow)
+    event = dict(stable_reference=100.,price_context={"decade_percentile":.1})
+    event.update(watch.operating_flags(info,"TEST",AS_OF))
+    assert watch.history_priority(event) == priority
+
+
+def test_rotation_does_not_promote_a_cash_burning_decline(tmp_path):
+    from email.parser import BytesParser
+    from email.policy import default
+    base = dict(latest_close=20.,stable_reference=25.,drop=-20.,watchlist_reason="drop under 30%",
+                price_context={"decade_percentile":5.})
+    weak = dict(base,ticker="WEAK",negative_cash_flow=True,falling_sales=True)
+    leads=[weak,dict(base,ticker="CHEM",name="A & B",industry="Chemicals"),dict(base,ticker="C"),dict(base,ticker="D")]
+    (tmp_path/"early.json").write_text('{"rows":[]}')
+    (tmp_path/"followup.json").write_text('{"rows":[]}')
+    (tmp_path/"coverage.json").write_text('{"date":"2026-12-16"}')
+    (tmp_path/"watchlist.json").write_text(json.dumps(leads))
+    now=datetime(2026,12,17,1,tzinfo=timezone.utc)
+    _,tickers=watch.compose_digest(tmp_path,now,{"D":"2026-12-14"},lambda *a:{"sales":"Sales +2.0%"})
+    assert tickers==["CHEM","C","D"]
+    msg=BytesParser(policy=default).parsebytes((tmp_path/"digest.eml").read_bytes())
+    plain=msg.get_body(("plain",)).get_content().splitlines()
+    assert any("A & B · Chemicals" in line for line in plain)
+    assert "Sales +2.0%." in plain
+    (tmp_path/"watchlist.json").write_text(json.dumps([weak]))
+    assert watch.compose_digest(tmp_path,now)[1]==["WEAK"]
+    assert "Falling sales and negative" in (tmp_path/"digest.html").read_text(encoding="utf-8")
+
+
 def test_persistence_requires_separate_years_and_current_weakness():
     annual = pd.DataFrame([ [80.,90.,100.] ],index=["Operating Revenue"],
                           columns=pd.to_datetime(["2025-12-31","2024-12-31","2023-12-31"]))
