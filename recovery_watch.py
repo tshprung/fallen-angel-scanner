@@ -19,7 +19,7 @@ from ai_research import atomic_json
 from fallen_angel_scanner import (debt_filter_applies, is_biotechnology_company, is_tradeable_equity,
                                  not_penny_delist_risk, passes_avg_dollar_liquidity,
                                  profitability_signals, should_exclude_for_leverage)
-from recovery_prices import (NY, SECTOR_FUNDS, bounce_status, collect, distribution_adjusted_close,
+from recovery_prices import (NY, SECTOR_FUNDS, bounce_status, closing_trend, collect, distribution_adjusted_close,
                              drop_events, fetch_daily, historical_reference, historical_support,
                              pre_drop_median, read_bars, recovery_context)
 from review_holds import load_review_holds
@@ -169,6 +169,7 @@ def scan(directory, cache, state, now, profile=fetch_profile):
                          latest_close=float(bars.Close.iloc[-1]), latest_day=end.isoformat(),
                          financial_snapshot=financial_snapshot(info), profile_day=end.isoformat())
             event.update(operating_flags(info, ticker, now.astimezone(NY).date()))
+            event["closing_trend"] = closing_trend(distribution_adjusted_close(bars), calendar)
             if info.get("industryKey") not in BROAD_INDUSTRIES:
                 event["industry"] = info.get("industry")
             return ticker,event,None
@@ -188,6 +189,7 @@ def scan(directory, cache, state, now, profile=fetch_profile):
     for key,event in list(watch.items()):
         ticker=event["ticker"]
         event.pop("price_context", None)
+        event.pop("closing_trend", None)
         if event.get("profile_day") != end.isoformat():
             event.pop("financial_snapshot", None)
             event.pop("negative_cash_flow", None)
@@ -205,6 +207,7 @@ def scan(directory, cache, state, now, profile=fetch_profile):
             bars=read_bars(folder,ticker)
             if bars.index[-1]==calendar[-1]:
                 adjusted = distribution_adjusted_close(bars)
+                event["closing_trend"] = closing_trend(adjusted, calendar)
                 reference = adjusted.get(pd.Timestamp(event["peak_day"]))
                 baseline = pre_drop_median(adjusted, calendar, event["peak_day"])
                 event.update(latest_close=float(bars.Close.iloc[-1]),latest_day=end.isoformat(),
@@ -433,89 +436,119 @@ def history_note(event):
 
 
 def brief_company(event, technical=None):
-    """Keep the callout, business evidence and financing to one short paragraph."""
-    ticker = escape(event["ticker"])
+    """Three short bullets. Neither a low price nor a release note clears a hold."""
     context = event.get("business_context") or {}
-    summary = event.get("business_summary")
+    note = event.get("release_context") or {}
+    summary = event.get("business_summary") or {}
     quote = event.get("quote") or {}
     price = quote.get("price") or event.get("latest_close")
     reference = quote.get("stable_reference") if quote else event.get("stable_reference")
-    heading = ticker
-    name = event.get("name")
-    if name and name != event["ticker"]:
-        heading += " · " + escape(name)
-    if event.get("industry"):
-        heading += " · " + escape(event["industry"])
-    details = []
-    if event.get("support_alert"):
-        details.append(f"{technical['signal']} around {money(technical['level'])}, "
-                       f"close {money(technical['price'])}. Recovery unconfirmed.")
-        details.append("Filings unreviewed.")
+    chart = event.get("closing_trend") or {}
+    held = event.get("hold") or event.get("status") == "Research hold"
+    limited = event.get("watchlist_reason") or event.get("support_alert")
+    if held or note.get("warning"):
+        verdict = "🔴 Research hold"
+    elif event.get("negative_cash_flow") or (event.get("price_context") or {}).get("declining"):
+        verdict = "🔴 Elevated risk"
+    elif price and reference and reference < price * 1.4:
+        verdict = "🟡 Below 40% at old median"
+    elif chart.get("falling"):
+        verdict = "🔴 Wait for a turn"
+    elif not reference:
+        verdict = "🟡 No stable range" if limited else "🟡 Range unverified"
     else:
-        if price:
-            heading += (" · " if heading != ticker else " ") + money(price)
-            if quote and price != event.get("latest_close"):
-                heading += " (updated quote)"
-            elif "quote" in event and not quote:
-                heading += " (close)"
-        if reference and price:
-            heading += f" · {100*(reference/price-1):+.1f}% to median"
-        else:
-            heading += " upside unknown"
-        if event.get("watchlist_reason"):
-            if event.get("drop") is not None:
-                details.append(f"Fell {abs(event['drop']):.1f}%.")
-            if not reference:
-                details.append("No stable range.")
-            details.append("Filings unreviewed.")
-        elif summary:
-            details.append("Case unverified.")
-        else:
-            status = event.get("status") or ("Research hold" if event.get("hold") else "Research pending")
-            details.append(status + ".")
-            reason = event.get("brief") or event.get("hold")
-            if reason:
-                details.append(reason.strip().rstrip(".") + ".")
+        verdict = "🟡 Recovery unconfirmed"
+
+    ticker = event["ticker"]
+    name = event.get("name")
+    heading = f"{name} ({ticker})" if name and name != ticker else ticker
+    pricing = ""
+    if event.get("industry"):
+        pricing = event["industry"] + " · "
+    if price:
+        pricing += money(price)
+        if quote and price != event.get("latest_close"):
+            pricing += " (updated quote)"
+        elif "quote" in event and not quote:
+            pricing += " (close)"
+        pricing += f" · {100*(reference/price-1):+.1f}% to median" if reference else " upside unknown"
+    lines = []
+    if held:
+        lines.append(event.get("brief") or event.get("hold") or "Review required.")
+    elif note.get("warning"):
+        lines.append(note["warning"])
+    elif summary:
+        lines.append(summary["business_change"] + " " + summary["issue_outlook"])
+    elif note.get("change"):
+        lines.append(note["change"])
+    elif not limited:
+        lines.append(event.get("status") or "Research pending.")
+    else:
+        lines.append(context.get("readout") or context.get("trend") or "Business outlook unverified.")
+
+    financial = []
+    if context.get("sales"):
+        financial.append(context["sales"] + ".")
+    trend = context.get("trend") or ""
+    if trend and trend != lines[0] and trend != "Duration unclear." and not held:
+        financial.append(trend.removesuffix(" Duration unclear.").removesuffix(" Recovery unconfirmed."))
+    funding = context.get("financing") or event.get("financial_snapshot")
+    if note.get("debt_update"):
+        financial.append("Recheck debt after newer filing.")
+    elif funding and not funding.startswith("Vendor data ($M)"):
+        financial.append(funding)
+    elif "business_context" in event:
+        financial.append("Debt breakdown unavailable.")
+    if event.get("negative_cash_flow"):
+        financial.append("Falling sales and negative trailing operating cash flow." if event.get("falling_sales")
+                         else "Negative trailing operating cash flow.")
+    if summary and not held:
+        financial.append("Risk — " + summary["risk"])
+    if financial:
+        date_label = context.get("quarter")
+        lines.append((date_label + " · " if date_label else "") + " ".join(financial))
+
+    signals = []
+    if event.get("support_alert"):
+        signals.append(f"{technical['signal']} around {money(technical['level'])}, close {money(technical['price'])}.")
+    else:
+        if event.get("drop") is not None:
+            day = " " + event["day"][5:] if event.get("day") else ""
+            signals.append(f"Alert{day} {event['drop']:.1f}%.")
         if technical:
-            details.append(f"{technical['signal'] or 'Historical support'} near {money(technical['level'])}.")
-        note = history_note(event)
-        if note:
-            details.append(note.strip())
+            signals.append(f"{technical['signal'] or 'Historical support'} near {money(technical['level'])}.")
+        if chart.get("text"):
+            signals.append(chart["text"])
+        history = history_note(event)
+        if history:
+            signals.append(history.strip())
         ratio = (event.get("long_history") or {}).get("older_median_to_peak")
         peak = quote.get("reference") if quote else event.get("latest_reference")
-        if ratio and peak and reference and price and not event.get("watchlist_reason"):
-            details.append(f"3y median {money(ratio*peak)} ({100*(ratio*peak/price-1):+.1f}%).")
-    lines = [f"<b>{heading}</b> · " + escape(" ".join(details))]
-    if event.get("status") == "Research hold" and event.get("sources"):
-        label, url = event["sources"][0]
-        if url.startswith("https://www.sec.gov/Archives/edgar/data/"):
-            lines[0] += f' <a href="{escape(url,quote=True)}">{escape(label)}</a>'
-    business = []
-    if context.get("sales"):
-        business.append(context["sales"] + ".")
-    if summary:
-        if not context.get("sales"):
-            business.append(summary["business_change"])
-        business.extend([summary["issue_outlook"], "Risk — " + summary["risk"],
-                         "Watch — " + summary["checkpoint"]])
-    elif context.get("trend") and event.get("status") != "Research hold":
-        business.append(context["trend"])
-    if business:
-        lines.append(escape(" ".join(business)))
-    funding = context.get("financing") or event.get("financial_snapshot")
-    if funding and funding.startswith("Vendor data ($M)"):
-        funding = None  # Legacy snapshots combine leases and borrowings.
-    if funding:
-        lines.append(escape(funding))
-    elif "business_context" in event:
-        lines.append("Debt breakdown unavailable.")
-    if event.get("negative_cash_flow"):
-        lines.append("Falling sales and negative trailing operating cash flow." if event.get("falling_sales")
-                     else "Negative trailing operating cash flow.")
-    return "<p>" + "<br>".join(lines) + "</p>"
+        if ratio and peak and reference and price and not limited:
+            signals.append(f"3y median {money(ratio*peak)} ({100*(ratio*peak/price-1):+.1f}%).")
+    if not held and not note.get("warning"):
+        checkpoint = summary.get("checkpoint") or note.get("watch") or context.get("watch")
+        if checkpoint:
+            signals.append(checkpoint if checkpoint.startswith(("Check ", "Watch ")) else "Watch — " + checkpoint)
+    if signals:
+        lines.append(" ".join(signals))
+
+    sources = [note.get("source"), note.get("notice")] if limited else event.get("sources",[])[:2]
+    links = [f'<a href="{escape(pair[1],quote=True)}">{escape(pair[0])}</a>' for pair in sources
+             if pair and pair[1].startswith("https://www.sec.gov/Archives/edgar/data/")]
+    if limited:
+        links.insert(0, "AI release excerpt only." if note.get("change") else "Filings unreviewed.")
+    elif summary:
+        links.insert(0, "AI review · case unverified.")
+    icon, assessment = verdict.split(" ", 1)
+    title = f"<p><b>{icon} {escape(heading)} — {assessment}</b>"
+    title += ("<br>" + escape(pricing) if pricing else "") + "</p>"
+    bullets = "".join("<li>"+escape(line)+"</li>" for line in lines)
+    footer = "<small>" + " · ".join(links) + "</small>" if links else ""
+    return title + '<ul style="padding-left:22px;margin:4px 0">' + bullets + "</ul>" + footer
 
 
-def compose_digest(directory, now, last_shown=None, business_lookup=None):
+def compose_digest(directory, now, last_shown=None, business_lookup=None, release_lookup=None):
     companies = {}
     for stage in ("early", "followup"):
         report = json.loads((directory / (stage + ".json")).read_text(encoding="utf-8"))
@@ -556,10 +589,14 @@ def compose_digest(directory, now, last_shown=None, business_lookup=None):
     if not count:
         parts.append("<p>No recovery setups or watchlist leads found.</p>")
     if business_lookup and companies:
-        parts.append("<p>Pre-drop medians aren't forecasts. Vendor figures · sales vs last year's quarter.</p>")
+        parts.append("<p>Pre-drop medians are historical. Drop causes unverified. Vendor sales vs last year's quarter.</p>")
         for ticker, event in companies.items():
             event["business_context"] = optional(lambda: business_lookup(ticker, now.astimezone(NY).date())) or {}
     for ticker, event in companies.items():
+        if (release_lookup and (event.get("watchlist_reason") or event.get("support_alert"))
+                and not (event.get("hold") or event.get("status") or event.get("business_summary"))):
+            quarter = (event.get("business_context") or {}).get("quarter")
+            event["release_context"] = optional(lambda: release_lookup(ticker, quarter)) or {}
         parts.append(brief_company(event, support.get(ticker)))
     run_id = os.getenv("GITHUB_RUN_ID", "")
     if run_id.isdigit():
@@ -573,7 +610,9 @@ def write_report(directory, kind, subject, parts, rows, now):
     msg=EmailMessage(policy=SMTP)
     msg["Subject"]=subject
     from lxml import html
-    msg.set_content(html.fromstring(body.replace("<br>","\n").replace("</p>","</p>\n").replace("</h2>","</h2>\n")).text_content())
+    plain = body.replace("<br>","\n").replace("</p>","</p>\n").replace("</h2>","</h2>\n")
+    plain = plain.replace("<li>","<li>• ").replace("</li>","</li>\n").replace("</small>","</small>\n\n")
+    msg.set_content(html.fromstring(plain).text_content())
     msg.add_alternative(body,subtype="html")
     (directory/(kind+".eml")).write_bytes(msg.as_bytes())
     (directory/(kind+".html")).write_text(body,encoding="utf-8")

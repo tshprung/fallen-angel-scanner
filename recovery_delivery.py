@@ -14,6 +14,8 @@ import ssl
 from fallen_angel_scanner import SMTP_SERVER, SMTP_PORT
 from recovery_watch import compose_digest, latest_session
 from recovery_business import business_context
+from recovery_followup import release_context
+from sec_filings import SecClient
 from ai_research import atomic_json
 
 
@@ -94,8 +96,14 @@ if __name__ == "__main__":
         if args.action == "queue":
             directory = Path("data/recovery")
             state = json.loads(state_path.read_text(encoding="utf-8"))
-            session,tickers = compose_digest(directory, datetime.now(timezone.utc), state.get("last_shown"),
-                                             business_lookup=business_context)
+            now = datetime.now(timezone.utc)
+            sec = SecClient()
+            cutoff = (now.date()-timedelta(days=120)).isoformat()
+            cache = {t:v for t,v in state.get("release_notes",{}).items() if v["date"] >= cutoff}
+            session,tickers = compose_digest(directory, now, state.get("last_shown"),
+                                             business_lookup=business_context,
+                                             release_lookup=lambda t,q: release_context(t,now,q,cache,sec))
+            state["release_notes"] = cache
             queue_message(args.kind, directory, path)
             cutoff = (date.fromisoformat(session)-timedelta(days=45)).isoformat()
             last_shown = {k:v for k,v in state.get("last_shown",{}).items() if v>=cutoff}

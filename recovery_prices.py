@@ -263,6 +263,30 @@ def drop_events(bars, calendar, start, minimum_drop=.30):
     return rows
 
 
+def closing_trend(adjusted, calendar):
+    """Compare like-for-like completed closes. Never fill gaps or predict a bottom."""
+    prices = adjusted.reindex(calendar[-252:])
+    recent = prices.tail(70)
+    if len(recent) < 70 or not np.isfinite(recent).all() or (recent <= 0).any():
+        return {}
+    close = recent.iloc[-1]
+    average = recent.tail(50).mean()
+    previous = recent.head(50).mean()
+    falling = close < average < previous
+    if len(prices) == 252 and np.isfinite(prices).all() and prices.min() > 0 and close == prices.min():
+        pattern = "At a 52-week closing low."
+    elif close > recent.iloc[-2] > recent.iloc[-3]:
+        pattern = "Two higher closes."
+    elif close == recent.tail(20).min():
+        pattern = "At a 20-session closing low."
+    else:
+        pattern = ""
+    direction = "falling " if average < previous else "rising " if average > previous else ""
+    position = "Below" if close < average else "Above" if close > average else "At"
+    line = f"{position} {direction}50-day average (${average:,.2f})."
+    return {"text": " ".join(filter(None, (pattern, line))), "falling": bool(falling)}
+
+
 def bounce_status(bars, calendar, signal):
     """Describe completed closes since the alert. Never count an intraday print as confirmation."""
     window = calendar[calendar >= pd.Timestamp(signal)]

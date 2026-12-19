@@ -71,7 +71,8 @@ def test_one_daily_digest(tmp_path, early, followup, expected):
     body=(tmp_path / "digest.html").read_text(encoding="utf-8")
     assert body.count("<b>") == len(expected)
     for ticker in followup:
-        assert ticker+" $10.00 (close) upside unknown</b> · Research hold. Debt unverified." in body
+        assert "🔴 "+ticker+" — Research hold</b><br>$10.00 (close) upside unknown" in body
+        assert "<li>Debt unverified.</li>" in body
     pending=tmp_path / "pending" / "digest.eml"
     delivery.queue_message("digest",tmp_path,pending)
     assert pending.exists()
