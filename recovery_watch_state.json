@@ -14,15 +14,15 @@
       "ticker": "AAOI",
       "name": "Applied Optoelectronics, Inc.",
       "key": "AAOI@2026-11-20",
-      "cap": 3380331008,
+      "cap": 3213311488,
       "sector": "Technology",
       "peer": "XLK",
       "peer_move": -14.5,
       "hold": "Leverage unverified. Confirm debt and book equity from the same balance sheet.",
-      "latest_close": 37.2400016785,
-      "latest_day": "2026-12-17",
+      "latest_close": 35.4000015259,
+      "latest_day": "2026-12-18",
       "financial_snapshot": "Debt $350.2M (lease split unknown), cash $605.4M.",
-      "profile_day": "2026-12-17",
+      "profile_day": "2026-12-18",
       "negative_cash_flow": true,
       "industry": "Communication Equipment",
       "long_history": {
@@ -33,7 +33,7 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 55.8600006104,
-      "chart": "Latest close is 17.4% above the 2026-12-15 closing low. At least two consecutive higher closes."
+      "chart": "Latest close is 11.6% above the 2026-12-15 closing low. A sustained rebound is unconfirmed."
     },
     "ADEA@2026-11-05": {
       "day": "2026-11-05",
@@ -54,21 +54,21 @@
       "peer": "XLK",
       "peer_move": -15.0,
       "hold": null,
-      "latest_close": 17.2900009155,
-      "latest_day": "2026-12-17",
+      "latest_close": 18.0200004578,
+      "latest_day": "2026-12-18",
       "long_history": {
         "months": 60,
         "near": 2,
         "years_with_three": 0,
-        "older_median_to_peak": 0.5404451400759832
+        "older_median_to_peak": 0.5404450362000666
       },
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 22.669497301035413,
-      "chart": "Latest close is 35.0% above the 2026-11-20 closing low. At least two consecutive higher closes.",
+      "chart": "Latest close is 40.7% above the 2026-11-20 closing low. At least two consecutive higher closes.",
       "price_context": {
         "declining": false,
-        "decade_percentile": 91.4
+        "decade_percentile": 92.0
       }
     },
     "ALAB@2026-11-05": {
@@ -90,8 +90,8 @@
       "peer": "SOXX",
       "peer_move": -24.2,
       "hold": null,
-      "latest_close": 237.8099975586,
-      "latest_day": "2026-12-17",
+      "latest_close": 240.6199951172,
+      "latest_day": "2026-12-18",
       "long_history": {
         "months": 31,
         "near": 2,
@@ -101,7 +101,7 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 297.200012207,
-      "chart": "Latest close is 32.5% above the 2026-11-05 closing low. At least two consecutive higher closes.",
+      "chart": "Latest close is 34.1% above the 2026-11-05 closing low. At least two consecutive higher closes.",
       "price_context": {}
     },
     "AMD@2026-11-05": {
@@ -123,10 +123,10 @@
       "peer": "SOXX",
       "peer_move": -24.2,
       "hold": "Leverage unverified. Confirm debt and book equity from the same balance sheet.",
-      "latest_close": 507.1799926758,
-      "latest_day": "2026-12-17",
+      "latest_close": 512.8400268555,
+      "latest_day": "2026-12-18",
       "latest_reference": 578.4400024414,
-      "chart": "Latest close is 25.4% above the 2026-11-05 closing low. At least two consecutive higher closes.",
+      "chart": "Latest close is 26.8% above the 2026-11-05 closing low. At least two consecutive higher closes.",
       "long_history": {
         "months": 60,
         "near": 2,
@@ -154,8 +154,8 @@
       "peer": "XLV",
       "peer_move": -0.9,
       "hold": null,
-      "latest_close": 21.3299999237,
-      "latest_day": "2026-12-17",
+      "latest_close": 21.3899993896,
+      "latest_day": "2026-12-18",
       "long_history": {
         "months": 60,
         "near": 10,
@@ -164,11 +164,11 @@
       },
       "stable_reference": null,
       "baseline_to_peak": null,
-      "latest_reference": 26.450000762899997,
-      "chart": "Latest close is 17.5% above the 2026-11-20 closing low. A sustained rebound is unconfirmed.",
+      "latest_reference": 26.4500007629,
+      "chart": "Latest close is 17.8% above the 2026-11-20 closing low. A sustained rebound is unconfirmed.",
       "price_context": {
         "declining": false,
-        "decade_percentile": 42.8
+        "decade_percentile": 43.1
       }
     },
     "APLD@2026-11-20": {
@@ -189,9 +189,9 @@
       "peer": "XLK",
       "peer_move": -14.5,
       "hold": null,
-      "latest_close": 11.5799999237,
-      "latest_day": "2026-12-17",
-      "chart": "Latest close is 12.0% above the 2026-12-14 closing low. At least two consecutive higher closes.",
+      "latest_close": 12.2700004578,
+      "latest_day": "2026-12-18",
+      "chart": "Latest close is 18.7% above the 2026-12-14 closing low. At least two consecutive higher closes.",
       "latest_reference": 17.9099998474,
       "long_history": {
         "months": 55,
@@ -224,11 +224,9 @@
       "peer": "XLK",
       "peer_move": -4.1,
       "hold": null,
-      "latest_close": 25.9599990845,
-      "latest_day": "2026-12-17",
-      "financial_snapshot": "Debt $4,118.7M (lease split unknown), cash $2,798.9M.",
+      "latest_close": 28.1200008392,
+      "latest_day": "2026-12-18",
       "profile_day": "2026-12-17",
-      "negative_cash_flow": true,
       "industry": "Communication Equipment",
       "long_history": {
         "months": 60,
@@ -239,7 +237,7 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 36.8899993896,
-      "chart": "Latest close is 13.0% above the 2026-12-15 closing low. At least two consecutive higher closes.",
+      "chart": "Latest close is 22.4% above the 2026-12-15 closing low. At least two consecutive higher closes.",
       "price_context": {
         "declining": false
       }
@@ -252,21 +250,21 @@
       "reference": 86.02671460768424,
       "near_reference_sessions": 83,
       "range": [
-        31.87150411817861,
-        105.76719920329444
+        31.871502995965983,
+        105.76720682500645
       ],
       "ticker": "AUGO",
       "name": "Aura Minerals Inc.",
       "key": "AUGO@2026-11-20",
-      "cap": 5595633664,
+      "cap": 5575507968,
       "sector": "Basic Materials",
       "peer": "XLB",
       "peer_move": -8.7,
       "hold": null,
-      "latest_close": 66.7300033569,
-      "latest_day": "2026-12-17",
+      "latest_close": 66.4899978638,
+      "latest_day": "2026-12-18",
       "financial_snapshot": "Debt $645.8M (lease split unknown), cash $418.2M.",
-      "profile_day": "2026-12-17",
+      "profile_day": "2026-12-18",
       "industry": "Gold",
       "long_history": {
         "months": 16,
@@ -277,7 +275,7 @@
       "stable_reference": 83.66318542543696,
       "baseline_to_peak": 0.9725256370300098,
       "latest_reference": 86.02671460768424,
-      "chart": "Latest close is 17.0% above the 2026-11-20 closing low. At least two consecutive higher closes.",
+      "chart": "Latest close is 16.5% above the 2026-11-20 closing low. A sustained rebound is unconfirmed.",
       "price_context": {}
     },
     "AVAV@2026-11-20": {
@@ -294,15 +292,15 @@
       "ticker": "AVAV",
       "name": "AeroVironment, Inc.",
       "key": "AVAV@2026-11-20",
-      "cap": 6805504512,
+      "cap": 6978792960,
       "sector": "Industrials",
       "peer": "XLI",
       "peer_move": -7.4,
       "hold": "Leverage unverified. Confirm debt and book equity from the same balance sheet.",
-      "latest_close": 133.9199981689,
-      "latest_day": "2026-12-17",
+      "latest_close": 137.3300018311,
+      "latest_day": "2026-12-18",
       "financial_snapshot": "Debt $854.2M (lease split unknown), cash $499.4M.",
-      "profile_day": "2026-12-17",
+      "profile_day": "2026-12-18",
       "industry": "Aerospace & Defense",
       "long_history": {
         "months": 60,
@@ -312,7 +310,7 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 126.9599990845,
-      "chart": "Latest close is 54.3% above the 2026-11-20 closing low. A sustained rebound is unconfirmed."
+      "chart": "Latest close is 58.2% above the 2026-11-20 closing low. At least two consecutive higher closes."
     },
     "AXON@2026-11-09": {
       "day": "2026-11-09",
@@ -333,8 +331,8 @@
       "peer": "XLI",
       "peer_move": -0.7,
       "hold": null,
-      "latest_close": 414.6099853516,
-      "latest_day": "2026-12-17",
+      "latest_close": 440.8099975586,
+      "latest_day": "2026-12-18",
       "long_history": {
         "months": 60,
         "near": 6,
@@ -343,7 +341,7 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 438.049987793,
-      "chart": "Latest close is 42.4% above the 2026-11-20 closing low. A sustained rebound is unconfirmed."
+      "chart": "Latest close is 51.4% above the 2026-11-20 closing low. At least two consecutive higher closes."
     },
     "BE@2026-11-20": {
       "day": "2026-11-20",
@@ -359,15 +357,15 @@
       "ticker": "BE",
       "name": "Bloom Energy Corporation",
       "key": "BE@2026-11-20",
-      "cap": 62741311488,
+      "cap": 62936440832,
       "sector": "Industrials",
       "peer": "XLI",
       "peer_move": -8.5,
       "hold": null,
-      "latest_close": 212.2100067139,
-      "latest_day": "2026-12-17",
+      "latest_close": 212.8699951172,
+      "latest_day": "2026-12-18",
       "financial_snapshot": "Debt $2,786.6M (lease split unknown), cash $2,486.7M.",
-      "profile_day": "2026-12-17",
+      "profile_day": "2026-12-18",
       "industry": "Electrical Equipment & Parts",
       "long_history": {
         "months": 60,
@@ -377,7 +375,7 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 209.4700012207,
-      "chart": "Latest close is 49.0% above the 2026-11-20 closing low. At least two consecutive higher closes."
+      "chart": "Latest close is 49.5% above the 2026-11-20 closing low. At least two consecutive higher closes."
     },
     "BMNR@2026-11-20": {
       "day": "2026-11-20",
@@ -397,9 +395,9 @@
       "peer": "XLF",
       "peer_move": -6.9,
       "hold": "Specialist review required. Deposit funding, credit losses or sector-specific financing need separate analysis.",
-      "latest_close": 12.5100002289,
-      "latest_day": "2026-12-17",
-      "chart": "Latest close is 17.4% above the 2026-12-16 closing low. A sustained rebound is unconfirmed.",
+      "latest_close": 12.6700000763,
+      "latest_day": "2026-12-18",
+      "chart": "Latest close is 18.9% above the 2026-12-16 closing low. At least two consecutive higher closes.",
       "latest_reference": 19.223498674386327,
       "long_history": {
         "months": 17,
@@ -428,7 +426,7 @@
       "peer": "XLE",
       "peer_move": -9.6,
       "hold": "Leverage unverified. Confirm debt and book equity from the same balance sheet.",
-      "latest_close": 14.8500003815,
+      "latest_close": null,
       "latest_day": "2026-12-17",
       "long_history": {
         "months": 60,
@@ -438,7 +436,7 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 23.21312580932363,
-      "chart": "Latest close is 2.1% above the 2026-12-15 closing low. At least two consecutive higher closes."
+      "chart": "Current closing history unavailable."
     },
     "CDE@2026-11-20": {
       "day": "2026-11-20",
@@ -454,15 +452,15 @@
       "ticker": "CDE",
       "name": "Coeur Mining, Inc.",
       "key": "CDE@2026-11-20",
-      "cap": 12692041728,
+      "cap": 12875983872,
       "sector": "Basic Materials",
       "peer": "XLB",
       "peer_move": -8.7,
       "hold": "Leverage unverified. Confirm debt and book equity from the same balance sheet.",
-      "latest_close": 12.4200000763,
-      "latest_day": "2026-12-17",
+      "latest_close": 12.6000003815,
+      "latest_day": "2026-12-18",
       "financial_snapshot": "Debt $709.3M (lease split unknown), cash $1,172.7M.",
-      "profile_day": "2026-12-17",
+      "profile_day": "2026-12-18",
       "industry": "Gold",
       "long_history": {
         "months": 60,
@@ -472,7 +470,7 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 16.424398399910086,
-      "chart": "Latest close is 16.5% above the 2026-11-20 closing low. A sustained rebound is unconfirmed."
+      "chart": "Latest close is 18.2% above the 2026-11-20 closing low. At least two consecutive higher closes."
     },
     "CIEN@2026-11-05": {
       "day": "2026-11-05",
@@ -493,8 +491,8 @@
       "peer": "XLK",
       "peer_move": -15.0,
       "hold": null,
-      "latest_close": 297.9299926758,
-      "latest_day": "2026-12-17",
+      "latest_close": 293.3099975586,
+      "latest_day": "2026-12-18",
       "long_history": {
         "months": 60,
         "near": 5,
@@ -504,10 +502,10 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 363.2099914551,
-      "chart": "Latest close is 29.1% above the 2026-11-05 closing low. At least two consecutive higher closes.",
+      "chart": "Latest close is 27.1% above the 2026-11-05 closing low. A sustained rebound is unconfirmed.",
       "price_context": {
         "declining": false,
-        "decade_percentile": 92.8
+        "decade_percentile": 92.5
       }
     },
     "CLSK@2026-11-05": {
@@ -529,8 +527,8 @@
       "peer": "XLF",
       "peer_move": 2.4,
       "hold": "Specialist review required. Deposit funding, credit losses or sector-specific financing need separate analysis.",
-      "latest_close": 5.0749998093,
-      "latest_day": "2026-12-17",
+      "latest_close": 5.5,
+      "latest_day": "2026-12-18",
       "long_history": {
         "months": 60,
         "near": 7,
@@ -539,7 +537,7 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 8.5799999237,
-      "chart": "Latest close is 19.4% above the 2026-12-14 closing low. At least two consecutive higher closes."
+      "chart": "Latest close is 29.4% above the 2026-12-14 closing low. At least two consecutive higher closes."
     },
     "COHU@2026-11-05": {
       "day": "2026-11-05",
@@ -560,8 +558,8 @@
       "peer": "SOXX",
       "peer_move": -23.0,
       "hold": "Leverage unverified. Confirm debt and book equity from the same balance sheet.",
-      "latest_close": 43.7099990845,
-      "latest_day": "2026-12-17",
+      "latest_close": 42.8600006104,
+      "latest_day": "2026-12-18",
       "long_history": {
         "months": 60,
         "near": 1,
@@ -569,32 +567,32 @@
       },
       "stable_reference": null,
       "baseline_to_peak": null,
-      "latest_reference": 53.400001525899995,
-      "chart": "Latest close is 25.2% above the 2026-11-05 closing low. At least two consecutive higher closes."
+      "latest_reference": 53.4000015259,
+      "chart": "Latest close is 22.8% above the 2026-11-05 closing low. A sustained rebound is unconfirmed."
     },
     "CRCL@2026-11-20": {
       "day": "2026-11-20",
       "close": 47.5099983215,
       "drop": -30.01,
       "peak_day": "2026-11-06",
-      "reference": 67.87999725340002,
+      "reference": 67.8799972534,
       "near_reference_sessions": 58,
       "range": [
-        50.22999954220002,
-        132.83999633790003
+        50.229999542200005,
+        132.8399963379
       ],
       "ticker": "CRCL",
       "name": "Circle Internet Group, Inc.",
       "key": "CRCL@2026-11-20",
-      "cap": 11508972544,
+      "cap": 11693690880,
       "sector": "Financial Services",
       "peer": "XLF",
       "peer_move": -4.5,
       "hold": "Specialist review required. Deposit funding, credit losses or sector-specific financing need separate analysis.",
-      "latest_close": 44.8600006104,
-      "latest_day": "2026-12-17",
+      "latest_close": 45.5800018311,
+      "latest_day": "2026-12-18",
       "financial_snapshot": "Debt $17.2M (lease split unknown), cash $1,700.0M.",
-      "profile_day": "2026-12-17",
+      "profile_day": "2026-12-18",
       "industry": "Capital Markets",
       "long_history": {
         "months": 17,
@@ -604,7 +602,7 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 67.8799972534,
-      "chart": "Latest close is 10.2% above the 2026-12-16 closing low. A sustained rebound is unconfirmed."
+      "chart": "Latest close is 12.0% above the 2026-12-16 closing low. At least two consecutive higher closes."
     },
     "CRDO@2026-11-05": {
       "day": "2026-11-05",
@@ -625,8 +623,8 @@
       "peer": "SOXX",
       "peer_move": -24.2,
       "hold": null,
-      "latest_close": 107.1399993896,
-      "latest_day": "2026-12-17",
+      "latest_close": 102.4100036621,
+      "latest_day": "2026-12-18",
       "long_history": {
         "months": 57,
         "near": 3,
@@ -636,7 +634,7 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 173.6900024414,
-      "chart": "Latest close is 28.0% above the 2026-12-14 closing low. At least two consecutive higher closes.",
+      "chart": "Latest close is 22.4% above the 2026-12-14 closing low. A sustained rebound is unconfirmed.",
       "price_context": {
         "declining": false
       }
@@ -655,15 +653,15 @@
       "ticker": "CRWV",
       "name": "CoreWeave, Inc.",
       "key": "CRWV@2026-11-20",
-      "cap": 29062918144,
+      "cap": 31259107328,
       "sector": "Technology",
       "peer": "XLK",
       "peer_move": -14.5,
       "hold": null,
-      "latest_close": 51.6100006104,
-      "latest_day": "2026-12-17",
+      "latest_close": 55.5099983215,
+      "latest_day": "2026-12-18",
       "financial_snapshot": "Debt $66,221.0M (lease split unknown), cash $4,228.0M.",
-      "profile_day": "2026-12-17",
+      "profile_day": "2026-12-18",
       "industry": "Software - Infrastructure",
       "long_history": {
         "months": 20,
@@ -674,8 +672,7 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 60.7700004578,
-      "chart": "Latest close is 30.6% above the 2026-11-20 closing low. At least two consecutive higher closes.",
-      "price_context": {}
+      "chart": "Latest close is 40.5% above the 2026-11-20 closing low. At least two consecutive higher closes."
     },
     "CTVA@2026-11-18": {
       "day": "2026-11-18",
@@ -696,23 +693,20 @@
       "peer": "XLB",
       "peer_move": -6.4,
       "hold": "Leverage unverified. Confirm debt and book equity from the same balance sheet.",
-      "latest_close": 7.9099998474,
-      "latest_day": "2026-12-17",
-      "financial_snapshot": "Debt $3,215.0M (lease split unknown), cash $1,723.0M.",
+      "latest_close": 7.7300000191,
+      "latest_day": "2026-12-18",
       "profile_day": "2026-12-17",
-      "negative_cash_flow": true,
-      "falling_sales": true,
       "industry": "Agricultural Inputs",
       "long_history": {
         "months": 60,
         "near": 10,
         "years_with_three": 1,
-        "older_median_to_peak": 0.7474261900737702
+        "older_median_to_peak": 0.7474262150969065
       },
       "stable_reference": 12.26354196197509,
       "baseline_to_peak": 1.006343899025229,
       "latest_reference": 12.186233725721275,
-      "chart": "Latest close is 4.4% above the 2026-12-16 closing low. A sustained rebound is unconfirmed.",
+      "chart": "Latest close is 2.0% above the 2026-12-16 closing low. A sustained rebound is unconfirmed.",
       "price_context": {
         "declining": false
       }
@@ -736,7 +730,7 @@
       "peer": "XLE",
       "peer_move": -8.8,
       "hold": null,
-      "latest_close": 24.7700004578,
+      "latest_close": null,
       "latest_day": "2026-12-17",
       "long_history": {
         "months": 60,
@@ -747,11 +741,7 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 61.86186412766394,
-      "chart": "Latest close is 5.0% above the 2026-12-16 closing low. A sustained rebound is unconfirmed.",
-      "price_context": {
-        "declining": false,
-        "decade_percentile": 63.1
-      }
+      "chart": "Current closing history unavailable."
     },
     "DDOG@2026-11-04": {
       "day": "2026-11-04",
@@ -772,8 +762,8 @@
       "peer": "XLK",
       "peer_move": -6.9,
       "hold": "Leverage unverified. Confirm debt and book equity from the same balance sheet.",
-      "latest_close": 201.2299957275,
-      "latest_day": "2026-12-17",
+      "latest_close": 203.1199951172,
+      "latest_day": "2026-12-18",
       "long_history": {
         "months": 60,
         "near": 3,
@@ -782,7 +772,7 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 280.8200073242,
-      "chart": "Latest close is 27.9% above the 2026-11-20 closing low. A sustained rebound is unconfirmed."
+      "chart": "Latest close is 29.1% above the 2026-11-20 closing low. At least two consecutive higher closes."
     },
     "DELL@2026-11-05": {
       "day": "2026-11-05",
@@ -803,7 +793,7 @@
       "peer": "XLK",
       "peer_move": -14.3,
       "hold": null,
-      "latest_close": 349.7600097656,
+      "latest_close": null,
       "latest_day": "2026-12-17",
       "long_history": {
         "months": 60,
@@ -814,11 +804,7 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 501.9599914551,
-      "chart": "Latest close is 25.8% above the 2026-11-20 closing low. At least two consecutive higher closes.",
-      "price_context": {
-        "declining": false,
-        "decade_percentile": 95.3
-      }
+      "chart": "Current closing history unavailable."
     },
     "DOCN@2026-11-05": {
       "day": "2026-11-05",
@@ -839,8 +825,8 @@
       "peer": "XLK",
       "peer_move": -14.3,
       "hold": null,
-      "latest_close": 83.75,
-      "latest_day": "2026-12-17",
+      "latest_close": 86.9000015259,
+      "latest_day": "2026-12-18",
       "long_history": {
         "months": 60,
         "near": 4,
@@ -850,7 +836,7 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 106.3899993896,
-      "chart": "Latest close is 25.4% above the 2026-11-20 closing low. At least two consecutive higher closes.",
+      "chart": "Latest close is 30.2% above the 2026-11-20 closing low. At least two consecutive higher closes.",
       "price_context": {
         "declining": false
       }
@@ -874,8 +860,8 @@
       "peer": "XLK",
       "peer_move": -5.4,
       "hold": "Leverage unverified. Confirm debt and book equity from the same balance sheet.",
-      "latest_close": 44.9799995422,
-      "latest_day": "2026-12-17",
+      "latest_close": 45.6800003052,
+      "latest_day": "2026-12-18",
       "profile_day": "2026-12-15",
       "long_history": {
         "months": 60,
@@ -885,7 +871,7 @@
       "stable_reference": 59.66625895959105,
       "baseline_to_peak": 0.9390345939550657,
       "latest_reference": 63.5400009155,
-      "chart": "Latest close is 11.1% above the 2026-11-19 closing low. A sustained rebound is unconfirmed."
+      "chart": "Latest close is 12.8% above the 2026-11-19 closing low. At least two consecutive higher closes."
     },
     "DT@2026-11-05": {
       "day": "2026-11-05",
@@ -906,8 +892,8 @@
       "peer": "XLK",
       "peer_move": -12.8,
       "hold": null,
-      "latest_close": 50.4700012207,
-      "latest_day": "2026-12-17",
+      "latest_close": 51.7000007629,
+      "latest_day": "2026-12-18",
       "long_history": {
         "months": 60,
         "near": 2,
@@ -917,7 +903,7 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 64.1800003052,
-      "chart": "Latest close is 16.9% above the 2026-11-17 closing low. At least two consecutive higher closes.",
+      "chart": "Latest close is 19.7% above the 2026-11-17 closing low. At least two consecutive higher closes.",
       "price_context": {
         "declining": false
       }
@@ -941,8 +927,8 @@
       "peer": "XLI",
       "peer_move": -5.2,
       "hold": null,
-      "latest_close": 90.1699981689,
-      "latest_day": "2026-12-17",
+      "latest_close": 89.9400024414,
+      "latest_day": "2026-12-18",
       "long_history": {
         "months": 25,
         "near": 5,
@@ -952,7 +938,7 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 112.7300033569,
-      "chart": "Latest close is 24.5% above the 2026-11-05 closing low. At least two consecutive higher closes.",
+      "chart": "Latest close is 24.2% above the 2026-11-05 closing low. A sustained rebound is unconfirmed.",
       "price_context": {}
     },
     "ENPH@2026-11-20": {
@@ -963,21 +949,21 @@
       "reference": 29.0799999237,
       "near_reference_sessions": 44,
       "range": [
-        24.989999771099995,
+        24.9899997711,
         72.3300018311
       ],
       "ticker": "ENPH",
       "name": "Enphase Energy, Inc.",
       "key": "ENPH@2026-11-20",
-      "cap": 2851372544,
+      "cap": 2904298496,
       "sector": "Technology",
       "peer": "XLK",
       "peer_move": -12.8,
       "hold": "Leverage unverified. Confirm debt and book equity from the same balance sheet.",
-      "latest_close": 21.5499992371,
-      "latest_day": "2026-12-17",
+      "latest_close": 21.9500007629,
+      "latest_day": "2026-12-18",
       "financial_snapshot": "Debt $614.6M (lease split unknown), cash $931.8M.",
-      "profile_day": "2026-12-17",
+      "profile_day": "2026-12-18",
       "industry": "Solar",
       "long_history": {
         "months": 60,
@@ -987,7 +973,7 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 29.0799999237,
-      "chart": "Latest close is 9.8% above the 2026-11-20 closing low. At least two consecutive higher closes."
+      "chart": "Latest close is 11.8% above the 2026-11-20 closing low. At least two consecutive higher closes."
     },
     "FFIV@2026-11-05": {
       "day": "2026-11-05",
@@ -1008,8 +994,8 @@
       "peer": "XLK",
       "peer_move": -12.8,
       "hold": "Leverage unverified. Confirm debt and book equity from the same balance sheet.",
-      "latest_close": 441.8500061035,
-      "latest_day": "2026-12-17",
+      "latest_close": 453.8999938965,
+      "latest_day": "2026-12-18",
       "long_history": {
         "months": 60,
         "near": 2,
@@ -1017,8 +1003,8 @@
       },
       "stable_reference": null,
       "baseline_to_peak": null,
-      "latest_reference": 461.60000610349994,
-      "chart": "Latest close is 45.4% above the 2026-11-20 closing low. At least two consecutive higher closes."
+      "latest_reference": 461.6000061035,
+      "chart": "Latest close is 49.3% above the 2026-11-20 closing low. At least two consecutive higher closes."
     },
     "FIVN@2026-11-18": {
       "day": "2026-11-18",
@@ -1039,9 +1025,8 @@
       "peer": "XLK",
       "peer_move": -7.2,
       "hold": null,
-      "latest_close": 25.2999992371,
-      "latest_day": "2026-12-17",
-      "financial_snapshot": "Debt $846.6M (lease split unknown), cash $697.7M.",
+      "latest_close": 26.4500007629,
+      "latest_day": "2026-12-18",
       "profile_day": "2026-12-17",
       "industry": "Software - Infrastructure",
       "long_history": {
@@ -1053,10 +1038,10 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 36.3499984741,
-      "chart": "Latest close is 12.3% above the 2026-11-20 closing low. At least two consecutive higher closes.",
+      "chart": "Latest close is 17.4% above the 2026-11-20 closing low. At least two consecutive higher closes.",
       "price_context": {
         "declining": false,
-        "decade_percentile": 20.6
+        "decade_percentile": 23.0
       }
     },
     "FORM@2026-11-05": {
@@ -1078,8 +1063,8 @@
       "peer": "SOXX",
       "peer_move": -24.2,
       "hold": null,
-      "latest_close": 84.2600021362,
-      "latest_day": "2026-12-17",
+      "latest_close": 84.1999969482,
+      "latest_day": "2026-12-18",
       "long_history": {
         "months": 60,
         "near": 2,
@@ -1088,8 +1073,8 @@
       },
       "stable_reference": null,
       "baseline_to_peak": null,
-      "latest_reference": 110.30999755860002,
-      "chart": "Latest close is 17.4% above the 2026-11-05 closing low. At least two consecutive higher closes.",
+      "latest_reference": 110.3099975586,
+      "chart": "Latest close is 17.3% above the 2026-11-05 closing low. A sustained rebound is unconfirmed.",
       "price_context": {
         "declining": false,
         "decade_percentile": 92.3
@@ -1111,8 +1096,8 @@
       "peer": "XLI",
       "peer_move": -3.6,
       "hold": null,
-      "latest_close": 23.6100006104,
-      "latest_day": "2026-12-17",
+      "latest_close": 24.5599994659,
+      "latest_day": "2026-12-18",
       "long_history": {
         "months": 8,
         "near": 2,
@@ -1122,7 +1107,7 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 29.2700004578,
-      "chart": "Latest close is 31.2% above the 2026-11-20 closing low. At least two consecutive higher closes.",
+      "chart": "Latest close is 36.4% above the 2026-11-20 closing low. At least two consecutive higher closes.",
       "price_context": {}
     },
     "FSLR@2026-11-20": {
@@ -1130,24 +1115,24 @@
       "close": 137.5899963379,
       "drop": -31.59,
       "peak_day": "2026-11-06",
-      "reference": 201.1399993896,
+      "reference": 201.13999938959998,
       "near_reference_sessions": 99,
       "range": [
-        168.1499938965,
-        318.25000000000006
+        168.14999389650004,
+        318.25
       ],
       "ticker": "FSLR",
       "name": "First Solar, Inc.",
       "key": "FSLR@2026-11-20",
-      "cap": 15929782272,
+      "cap": 16069506048,
       "sector": "Technology",
       "peer": "XLK",
       "peer_move": -9.5,
       "hold": "Leverage unverified. Confirm debt and book equity from the same balance sheet.",
-      "latest_close": 148.2100067139,
-      "latest_day": "2026-12-17",
+      "latest_close": 149.5099945068,
+      "latest_day": "2026-12-18",
       "financial_snapshot": "Debt $325.0M (lease split unknown), cash $1,624.1M.",
-      "profile_day": "2026-12-17",
+      "profile_day": "2026-12-18",
       "industry": "Solar",
       "long_history": {
         "months": 60,
@@ -1156,39 +1141,8 @@
       },
       "stable_reference": null,
       "baseline_to_peak": null,
-      "latest_reference": 201.1399993896,
-      "chart": "Latest close is 7.7% above the 2026-11-20 closing low. At least two consecutive higher closes."
-    },
-    "FTNT@2026-11-02": {
-      "day": "2026-11-02",
-      "close": 126.2099990845,
-      "drop": -31.78,
-      "peak_day": "2026-10-27",
-      "reference": 185.00000000000003,
-      "near_reference_sessions": 29,
-      "range": [
-        75.23000335690003,
-        194.75000000000006
-      ],
-      "ticker": "FTNT",
-      "name": "Fortinet, Inc.",
-      "key": "FTNT@2026-11-02",
-      "cap": 106106781696,
-      "sector": "Technology",
-      "peer": "XLK",
-      "peer_move": -8.1,
-      "hold": "Leverage unverified. Confirm debt and book equity from the same balance sheet.",
-      "latest_close": 179.4799957275,
-      "latest_day": "2026-12-17",
-      "long_history": {
-        "months": 60,
-        "near": 2,
-        "years_with_three": 0
-      },
-      "stable_reference": 170.1799926758,
-      "baseline_to_peak": 0.9198918523016216,
-      "latest_reference": 185.0,
-      "chart": "Latest close is 51.0% above the 2026-11-06 closing low. At least two consecutive higher closes."
+      "latest_reference": 201.13999938959998,
+      "chart": "Latest close is 8.7% above the 2026-11-20 closing low. At least two consecutive higher closes."
     },
     "GLXY@2026-11-05": {
       "day": "2026-11-05",
@@ -1209,8 +1163,8 @@
       "peer": "XLF",
       "peer_move": 2.4,
       "hold": "Specialist review required. Deposit funding, credit losses or sector-specific financing need separate analysis.",
-      "latest_close": 10.4799995422,
-      "latest_day": "2026-12-17",
+      "latest_close": 10.8800001144,
+      "latest_day": "2026-12-18",
       "long_history": {
         "months": 17,
         "near": 3,
@@ -1219,7 +1173,7 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 19.0900001526,
-      "chart": "Latest close is 19.2% above the 2026-12-15 closing low. At least two consecutive higher closes."
+      "chart": "Latest close is 23.8% above the 2026-12-15 closing low. At least two consecutive higher closes."
     },
     "GTM@2026-11-18": {
       "day": "2026-11-18",
@@ -1240,8 +1194,8 @@
       "peer": "XLK",
       "peer_move": -7.2,
       "hold": null,
-      "latest_close": 2.3399999142,
-      "latest_day": "2026-12-17",
+      "latest_close": 2.2599999905,
+      "latest_day": "2026-12-18",
       "long_history": {
         "months": 60,
         "near": 2,
@@ -1251,7 +1205,7 @@
       "stable_reference": 3.9300000668,
       "baseline_to_peak": 0.9225351773783328,
       "latest_reference": 4.2600002289,
-      "chart": "Latest close is 4.5% above the 2026-12-16 closing low. A sustained rebound is unconfirmed.",
+      "chart": "Latest close is 0.9% above the 2026-12-16 closing low. A sustained rebound is unconfirmed.",
       "price_context": {
         "declining": true
       }
@@ -1264,35 +1218,35 @@
       "reference": 15.409999362838242,
       "near_reference_sessions": 79,
       "range": [
-        12.099166251045315,
-        31.79033448739739
+        12.099165053359531,
+        31.790331510571168
       ],
       "ticker": "HL",
       "name": "Hecla Mining Company",
       "key": "HL@2026-11-20",
-      "cap": 7745592832,
+      "cap": 7859794944,
       "sector": "Basic Materials",
       "peer": "XLB",
       "peer_move": -8.7,
       "hold": null,
-      "latest_close": 11.529999733,
-      "latest_day": "2026-12-17",
+      "latest_close": 11.6999998093,
+      "latest_day": "2026-12-18",
       "financial_snapshot": "Debt $19.7M (lease split unknown), cash $767.2M.",
-      "profile_day": "2026-12-17",
+      "profile_day": "2026-12-18",
       "industry": "Silver",
       "long_history": {
         "months": 60,
         "near": 3,
         "years_with_three": 1,
-        "older_median_to_peak": 0.3720904742131076
+        "older_median_to_peak": 0.372090460133781
       },
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 15.404497756402995,
-      "chart": "Latest close is 9.6% above the 2026-11-20 closing low. A sustained rebound is unconfirmed.",
+      "chart": "Latest close is 11.3% above the 2026-11-20 closing low. At least two consecutive higher closes.",
       "price_context": {
         "declining": false,
-        "decade_percentile": 87.9
+        "decade_percentile": 88.1
       }
     },
     "ICHR@2026-11-05": {
@@ -1314,10 +1268,10 @@
       "peer": "SOXX",
       "peer_move": -24.2,
       "hold": "Leverage unverified. Confirm debt and book equity from the same balance sheet.",
-      "latest_close": 32.8499984741,
-      "latest_day": "2026-12-17",
+      "latest_close": 31.8799991608,
+      "latest_day": "2026-12-18",
       "latest_reference": 43.0800018311,
-      "chart": "Latest close is 33.4% above the 2026-12-10 closing low. At least two consecutive higher closes.",
+      "chart": "Latest close is 29.4% above the 2026-12-10 closing low. A sustained rebound is unconfirmed.",
       "long_history": {
         "months": 60,
         "near": 6,
@@ -1345,8 +1299,8 @@
       "peer": "XLI",
       "peer_move": -3.2,
       "hold": "Leverage unverified. Confirm debt and book equity from the same balance sheet.",
-      "latest_close": 183.3300018311,
-      "latest_day": "2026-12-17",
+      "latest_close": 184.0,
+      "latest_day": "2026-12-18",
       "long_history": {
         "months": 60,
         "near": 3,
@@ -1354,8 +1308,8 @@
       },
       "stable_reference": null,
       "baseline_to_peak": null,
-      "latest_reference": 227.4100036621,
-      "chart": "Latest close is 25.9% above the 2026-11-05 closing low. At least two consecutive higher closes."
+      "latest_reference": 227.41000366210002,
+      "chart": "Latest close is 26.4% above the 2026-11-05 closing low. At least two consecutive higher closes."
     },
     "IONQ@2026-11-18": {
       "day": "2026-11-18",
@@ -1376,8 +1330,8 @@
       "peer": "XLK",
       "peer_move": -4.1,
       "hold": "Leverage unverified. Confirm debt and book equity from the same balance sheet.",
-      "latest_close": null,
-      "latest_day": "2026-12-16",
+      "latest_close": 36.7200012207,
+      "latest_day": "2026-12-18",
       "profile_day": "2026-12-16",
       "long_history": {
         "months": 60,
@@ -1387,7 +1341,7 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 35.3400001526,
-      "chart": "Current closing history unavailable."
+      "chart": "Latest close is 77.2% above the 2026-11-20 closing low. At least two consecutive higher closes."
     },
     "IREN@2026-11-19": {
       "day": "2026-11-19",
@@ -1403,15 +1357,15 @@
       "ticker": "IREN",
       "name": "IREN LIMITED",
       "key": "IREN@2026-11-19",
-      "cap": 5597273600,
+      "cap": 6017387520,
       "sector": "Financial Services",
       "peer": "XLF",
       "peer_move": -2.8,
       "hold": "Specialist review required. Deposit funding, credit losses or sector-specific financing need separate analysis.",
-      "latest_close": 13.1899995804,
-      "latest_day": "2026-12-17",
+      "latest_close": 14.1800003052,
+      "latest_day": "2026-12-18",
       "financial_snapshot": "Debt $10,215.0M (lease split unknown), cash $3,522.0M.",
-      "profile_day": "2026-12-17",
+      "profile_day": "2026-12-18",
       "industry": "Capital Markets",
       "long_history": {
         "months": 60,
@@ -1421,31 +1375,31 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 21.6399993896,
-      "chart": "Latest close is 14.3% above the 2026-12-14 closing low. At least two consecutive higher closes."
+      "chart": "Latest close is 22.9% above the 2026-12-14 closing low. At least two consecutive higher closes."
     },
     "KRMN@2026-11-20": {
       "day": "2026-11-20",
       "close": 29.25,
       "drop": -36.27,
       "peak_day": "2026-11-09",
-      "reference": 45.90000152590001,
+      "reference": 45.9000015259,
       "near_reference_sessions": 39,
       "range": [
-        30.139999389599996,
-        115.2900009155
+        30.1399993896,
+        115.29000091550002
       ],
       "ticker": "KRMN",
       "name": "Karman Holdings Inc.",
       "key": "KRMN@2026-11-20",
-      "cap": 4753984000,
+      "cap": 5094595584,
       "sector": "Industrials",
       "peer": "XLI",
       "peer_move": -7.4,
       "hold": null,
-      "latest_close": 35.8699989319,
-      "latest_day": "2026-12-17",
+      "latest_close": 38.4399986267,
+      "latest_day": "2026-12-18",
       "financial_snapshot": "Debt $1,009.0M (lease split unknown), cash $68.2M.",
-      "profile_day": "2026-12-17",
+      "profile_day": "2026-12-18",
       "industry": "Aerospace & Defense",
       "long_history": {
         "months": 21,
@@ -1455,8 +1409,8 @@
       },
       "stable_reference": null,
       "baseline_to_peak": null,
-      "latest_reference": 45.90000152590001,
-      "chart": "Latest close is 23.7% above the 2026-11-24 closing low. A sustained rebound is unconfirmed.",
+      "latest_reference": 45.9000015259,
+      "chart": "Latest close is 32.6% above the 2026-11-24 closing low. At least two consecutive higher closes.",
       "price_context": {}
     },
     "LBRT@2026-11-05": {
@@ -1478,18 +1432,18 @@
       "peer": "XLE",
       "peer_move": -10.0,
       "hold": null,
-      "latest_close": 12.1400003433,
-      "latest_day": "2026-12-17",
+      "latest_close": 12.7399997711,
+      "latest_day": "2026-12-18",
       "long_history": {
         "months": 60,
         "near": 15,
         "years_with_three": 3,
-        "older_median_to_peak": 1.04005437415758
+        "older_median_to_peak": 1.0400543499745987
       },
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 17.48572442580964,
-      "chart": "Latest close is 16.1% above the 2026-12-15 closing low. At least two consecutive higher closes.",
+      "chart": "Latest close is 21.8% above the 2026-12-15 closing low. At least two consecutive higher closes.",
       "price_context": {
         "declining": false
       }
@@ -1513,10 +1467,10 @@
       "peer": "XLY",
       "peer_move": -7.1,
       "hold": null,
-      "latest_close": 2.9900000095,
-      "latest_day": "2026-12-17",
-      "latest_reference": 3.7699999809,
-      "chart": "Latest close is 28.9% above the 2026-12-08 closing low. At least two consecutive higher closes.",
+      "latest_close": 3.1199998856,
+      "latest_day": "2026-12-18",
+      "latest_reference": 3.7699999808999998,
+      "chart": "Latest close is 34.5% above the 2026-12-08 closing low. At least two consecutive higher closes.",
       "long_history": {
         "months": 60,
         "near": 1,
@@ -1548,12 +1502,9 @@
       "peer": "XLE",
       "peer_move": -2.3,
       "hold": null,
-      "latest_close": 74.1100006104,
+      "latest_close": null,
       "latest_day": "2026-12-17",
-      "financial_snapshot": "Debt $1,178.8M (lease split unknown), cash $2,236.1M.",
       "profile_day": "2026-12-17",
-      "negative_cash_flow": true,
-      "falling_sales": true,
       "industry": "Uranium",
       "long_history": {
         "months": 60,
@@ -1564,11 +1515,7 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 117.3399963379,
-      "chart": "Latest close is 7.1% above the 2026-12-16 closing low. A sustained rebound is unconfirmed.",
-      "price_context": {
-        "declining": false,
-        "decade_percentile": 80.7
-      }
+      "chart": "Current closing history unavailable."
     },
     "LITE@2026-11-12": {
       "day": "2026-11-12",
@@ -1589,8 +1536,8 @@
       "peer": "XLK",
       "peer_move": -7.9,
       "hold": "Leverage unverified. Confirm debt and book equity from the same balance sheet.",
-      "latest_close": 699.4199829102,
-      "latest_day": "2026-12-17",
+      "latest_close": 691.1900024414,
+      "latest_day": "2026-12-18",
       "long_history": {
         "months": 60,
         "near": 5,
@@ -1599,7 +1546,7 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 919.5300292969,
-      "chart": "Latest close is 51.9% above the 2026-11-20 closing low. At least two consecutive higher closes."
+      "chart": "Latest close is 50.1% above the 2026-11-20 closing low. A sustained rebound is unconfirmed."
     },
     "LQDT@2026-11-20": {
       "day": "2026-11-20",
@@ -1615,25 +1562,25 @@
       "ticker": "LQDT",
       "name": "Liquidity Services, Inc.",
       "key": "LQDT@2026-11-20",
-      "cap": 1028886400,
+      "cap": 1043952448,
       "sector": "Consumer Cyclical",
       "peer": "XLY",
       "peer_move": -7.1,
       "hold": "Leverage unverified. Confirm debt and book equity from the same balance sheet.",
-      "latest_close": 32.7799987793,
-      "latest_day": "2026-12-17",
+      "latest_close": 33.2599983215,
+      "latest_day": "2026-12-18",
       "financial_snapshot": "Debt $12.6M (lease split unknown), cash $225.2M.",
-      "profile_day": "2026-12-17",
+      "profile_day": "2026-12-18",
       "industry": "Internet Retail",
       "long_history": {
         "months": 60,
         "near": 3,
         "years_with_three": 1
       },
-      "stable_reference": 43.22999954219999,
-      "baseline_to_peak": 0.939782598743478,
+      "stable_reference": 43.2299995422,
+      "baseline_to_peak": 0.9397825987434782,
       "latest_reference": 46.0,
-      "chart": "Latest close is 2.9% above the 2026-11-20 closing low. A sustained rebound is unconfirmed."
+      "chart": "Latest close is 4.4% above the 2026-11-20 closing low. At least two consecutive higher closes."
     },
     "MARA@2026-11-20": {
       "day": "2026-11-20",
@@ -1654,8 +1601,8 @@
       "peer": "XLF",
       "peer_move": -6.9,
       "hold": "Specialist review required. Deposit funding, credit losses or sector-specific financing need separate analysis.",
-      "latest_close": 4.6999998093,
-      "latest_day": "2026-12-17",
+      "latest_close": 5.0399999619,
+      "latest_day": "2026-12-18",
       "long_history": {
         "months": 60,
         "near": 3,
@@ -1664,7 +1611,7 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 7.6599998474,
-      "chart": "Latest close is 9.0% above the 2026-12-15 closing low. At least two consecutive higher closes."
+      "chart": "Latest close is 16.9% above the 2026-12-15 closing low. At least two consecutive higher closes."
     },
     "MOD@2026-11-04": {
       "day": "2026-11-04",
@@ -1685,8 +1632,8 @@
       "peer": "XLI",
       "peer_move": 0.7,
       "hold": null,
-      "latest_close": 253.2100067139,
-      "latest_day": "2026-12-17",
+      "latest_close": 252.0,
+      "latest_day": "2026-12-18",
       "long_history": {
         "months": 60,
         "near": 5,
@@ -1695,38 +1642,7 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 149.7799987793,
-      "chart": "Latest close is 177.1% above the 2026-11-05 closing low. A sustained rebound is unconfirmed."
-    },
-    "MRVL@2026-11-02": {
-      "day": "2026-11-02",
-      "close": 171.4100036621,
-      "drop": -31.89,
-      "peak_day": "2026-10-28",
-      "reference": 251.6499938965,
-      "near_reference_sessions": 44,
-      "range": [
-        73.66078528122628,
-        316.2805547653252
-      ],
-      "ticker": "MRVL",
-      "name": "Marvell Technology, Inc.",
-      "key": "MRVL@2026-11-02",
-      "cap": 135621705728,
-      "sector": "Technology",
-      "peer": "SOXX",
-      "peer_move": null,
-      "hold": "Leverage unverified. Confirm debt and book equity from the same balance sheet.",
-      "latest_close": 176.6849975586,
-      "latest_day": "2026-12-17",
-      "long_history": {
-        "months": 60,
-        "near": 1,
-        "years_with_three": 0
-      },
-      "stable_reference": null,
-      "baseline_to_peak": null,
-      "latest_reference": 251.6499938965,
-      "chart": "Latest close is 44.5% above the 2026-11-20 closing low. At least two consecutive higher closes."
+      "chart": "Latest close is 175.7% above the 2026-11-05 closing low. A sustained rebound is unconfirmed."
     },
     "MSTR@2026-11-17": {
       "day": "2026-11-17",
@@ -1747,8 +1663,8 @@
       "peer": "XLK",
       "peer_move": -7.5,
       "hold": "Leverage unverified. Confirm debt and book equity from the same balance sheet.",
-      "latest_close": 58.7999992371,
-      "latest_day": "2026-12-17",
+      "latest_close": 59.1500015259,
+      "latest_day": "2026-12-18",
       "long_history": {
         "months": 60,
         "near": 9,
@@ -1757,7 +1673,7 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 142.5399932861,
-      "chart": "Latest close is 9.6% above the 2026-12-16 closing low. A sustained rebound is unconfirmed."
+      "chart": "Latest close is 10.3% above the 2026-12-16 closing low. At least two consecutive higher closes."
     },
     "MU@2026-11-05": {
       "day": "2026-11-05",
@@ -1778,8 +1694,8 @@
       "peer": "SOXX",
       "peer_move": -24.2,
       "hold": "Leverage unverified. Confirm debt and book equity from the same balance sheet.",
-      "latest_close": 859.8099975586,
-      "latest_day": "2026-12-17",
+      "latest_close": 806.3699951172,
+      "latest_day": "2026-12-18",
       "long_history": {
         "months": 60,
         "near": 3,
@@ -1788,7 +1704,7 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 983.2299804688,
-      "chart": "Latest close is 44.6% above the 2026-11-20 closing low. At least two consecutive higher closes."
+      "chart": "Latest close is 35.6% above the 2026-11-20 closing low. A sustained rebound is unconfirmed."
     },
     "MXL@2026-11-20": {
       "day": "2026-11-20",
@@ -1808,9 +1724,9 @@
       "peer": "SOXX",
       "peer_move": -20.6,
       "hold": "Leverage unverified. Confirm debt and book equity from the same balance sheet.",
-      "latest_close": 54.8199996948,
-      "latest_day": "2026-12-17",
-      "chart": "Latest close is 32.3% above the 2026-11-20 closing low. At least two consecutive higher closes.",
+      "latest_close": 53.3400001526,
+      "latest_day": "2026-12-18",
+      "chart": "Latest close is 28.7% above the 2026-11-20 closing low. A sustained rebound is unconfirmed.",
       "latest_reference": 59.9500007629,
       "long_history": {
         "months": 60,
@@ -1828,21 +1744,21 @@
       "reference": 186.64000207730757,
       "near_reference_sessions": 147,
       "range": [
-        164.79269536693073,
+        164.79269536693081,
         239.2400040482803
       ],
       "ticker": "NVDA",
       "name": "NVIDIA Corporation",
       "key": "NVDA@2026-11-20",
-      "cap": 3306480205824,
+      "cap": 3389279961088,
       "sector": "Technology",
       "peer": "SOXX",
       "peer_move": -9.6,
       "hold": "Leverage unverified. Confirm debt and book equity from the same balance sheet.",
-      "latest_close": 137.7700042725,
-      "latest_day": "2026-12-17",
+      "latest_close": 141.2200012207,
+      "latest_day": "2026-12-18",
       "financial_snapshot": "Debt $38,713.0M (lease split unknown), cash $76,731.0M.",
-      "profile_day": "2026-12-17",
+      "profile_day": "2026-12-18",
       "industry": "Semiconductors",
       "long_history": {
         "months": 60,
@@ -1852,14 +1768,14 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 186.3329675180408,
-      "chart": "Latest close is 15.6% above the 2026-12-15 closing low. At least two consecutive higher closes."
+      "chart": "Latest close is 18.5% above the 2026-12-15 closing low. At least two consecutive higher closes."
     },
     "NXT@2026-11-20": {
       "day": "2026-11-20",
       "close": 67.1299972534,
       "drop": -36.01,
       "peak_day": "2026-11-06",
-      "reference": 104.9049987793,
+      "reference": 104.90499877930002,
       "near_reference_sessions": 79,
       "range": [
         76.4800033569,
@@ -1868,15 +1784,15 @@
       "ticker": "NXT",
       "name": "Nextpower Inc.",
       "key": "NXT@2026-11-20",
-      "cap": 11517144064,
+      "cap": 11617784832,
       "sector": "Technology",
       "peer": "XLK",
       "peer_move": -9.5,
       "hold": null,
-      "latest_close": 75.5299987793,
-      "latest_day": "2026-12-17",
+      "latest_close": 76.1900024414,
+      "latest_day": "2026-12-18",
       "financial_snapshot": "Debt $44.5M (lease split unknown), cash $1,029.9M.",
-      "profile_day": "2026-12-17",
+      "profile_day": "2026-12-18",
       "industry": "Solar",
       "long_history": {
         "months": 45,
@@ -1886,8 +1802,8 @@
       },
       "stable_reference": null,
       "baseline_to_peak": null,
-      "latest_reference": 104.9049987793,
-      "chart": "Latest close is 14.9% above the 2026-11-24 closing low. At least two consecutive higher closes.",
+      "latest_reference": 104.90499877930002,
+      "chart": "Latest close is 15.9% above the 2026-11-24 closing low. At least two consecutive higher closes.",
       "price_context": {
         "declining": false
       }
@@ -1911,8 +1827,8 @@
       "peer": "SOXX",
       "peer_move": -24.2,
       "hold": null,
-      "latest_close": 194.2599945068,
-      "latest_day": "2026-12-17",
+      "latest_close": 188.3699951172,
+      "latest_day": "2026-12-18",
       "long_history": {
         "months": 60,
         "near": 8,
@@ -1922,7 +1838,10 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 223.67999267579998,
-      "chart": "Latest close is 24.5% above the 2026-11-05 closing low. At least two consecutive higher closes."
+      "chart": "Latest close is 20.8% above the 2026-11-05 closing low. A sustained rebound is unconfirmed.",
+      "price_context": {
+        "declining": false
+      }
     },
     "P@2026-11-05": {
       "day": "2026-11-05",
@@ -1943,8 +1862,8 @@
       "peer": "XLK",
       "peer_move": -14.3,
       "hold": "Leverage unverified. Confirm debt and book equity from the same balance sheet.",
-      "latest_close": 127.0199966431,
-      "latest_day": "2026-12-17",
+      "latest_close": 133.6600036621,
+      "latest_day": "2026-12-18",
       "long_history": {
         "months": 60,
         "near": 1,
@@ -1953,7 +1872,7 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 138.7299957275,
-      "chart": "Latest close is 38.0% above the 2026-11-20 closing low. At least two consecutive higher closes."
+      "chart": "Latest close is 45.2% above the 2026-11-20 closing low. At least two consecutive higher closes."
     },
     "PENG@2026-11-05": {
       "day": "2026-11-05",
@@ -1974,8 +1893,8 @@
       "peer": "XLK",
       "peer_move": -15.0,
       "hold": null,
-      "latest_close": 43.2900009155,
-      "latest_day": "2026-12-17",
+      "latest_close": 43.4199981689,
+      "latest_day": "2026-12-18",
       "long_history": {
         "months": 60,
         "near": 1,
@@ -1985,7 +1904,7 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 60.7999992371,
-      "chart": "Latest close is 22.6% above the 2026-12-15 closing low. At least two consecutive higher closes.",
+      "chart": "Latest close is 22.9% above the 2026-12-15 closing low. At least two consecutive higher closes.",
       "price_context": {
         "declining": false
       }
@@ -2009,7 +1928,7 @@
       "peer": "XLI",
       "peer_move": -3.6,
       "hold": null,
-      "latest_close": 74.6900024414,
+      "latest_close": null,
       "latest_day": "2026-12-17",
       "long_history": {
         "months": 60,
@@ -2017,10 +1936,10 @@
         "years_with_three": 0,
         "older_median_to_peak": 0.41766579896399353
       },
-      "stable_reference": 87.73000335690001,
-      "baseline_to_peak": 0.9650203478484105,
+      "stable_reference": null,
+      "baseline_to_peak": null,
       "latest_reference": 90.9100036621,
-      "chart": "Latest close is 29.9% above the 2026-11-20 closing low. At least two consecutive higher closes."
+      "chart": "Current closing history unavailable."
     },
     "QS@2026-11-18": {
       "day": "2026-11-18",
@@ -2041,11 +1960,9 @@
       "peer": "XLY",
       "peer_move": -1.5,
       "hold": "Leverage unverified. Confirm debt and book equity from the same balance sheet.",
-      "latest_close": 2.6600000858,
-      "latest_day": "2026-12-17",
-      "financial_snapshot": "Debt $65.0M (lease split unknown), cash $819.8M.",
+      "latest_close": 2.8299999237,
+      "latest_day": "2026-12-18",
       "profile_day": "2026-12-17",
-      "negative_cash_flow": true,
       "industry": "Auto Parts",
       "long_history": {
         "months": 60,
@@ -2055,7 +1972,7 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 4.5700001717,
-      "chart": "Latest close is 3.1% above the 2026-12-16 closing low. A sustained rebound is unconfirmed."
+      "chart": "Latest close is 9.7% above the 2026-12-16 closing low. At least two consecutive higher closes."
     },
     "RKLB@2026-11-20": {
       "day": "2026-11-20",
@@ -2075,9 +1992,9 @@
       "peer": "XLI",
       "peer_move": -8.5,
       "hold": null,
-      "latest_close": 56.75,
-      "latest_day": "2026-12-17",
-      "chart": "Latest close is 24.9% above the 2026-11-20 closing low. A sustained rebound is unconfirmed.",
+      "latest_close": 59.9300003052,
+      "latest_day": "2026-12-18",
+      "chart": "Latest close is 31.9% above the 2026-11-20 closing low. At least two consecutive higher closes.",
       "latest_reference": 66.1500015259,
       "long_history": {
         "months": 60,
@@ -2107,8 +2024,8 @@
       "peer": "XLI",
       "peer_move": -0.4,
       "hold": null,
-      "latest_close": 25.5100002289,
-      "latest_day": "2026-12-17",
+      "latest_close": 24.9799995422,
+      "latest_day": "2026-12-18",
       "long_history": {
         "months": 60,
         "near": 13,
@@ -2118,7 +2035,7 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 43.5800018311,
-      "chart": "Latest close is 7.0% above the 2026-12-16 closing low. A sustained rebound is unconfirmed.",
+      "chart": "Latest close is 4.7% above the 2026-12-16 closing low. A sustained rebound is unconfirmed.",
       "price_context": {
         "declining": true,
         "decade_percentile": 0.1
@@ -2138,15 +2055,15 @@
       "ticker": "RUN",
       "name": "Sunrun Inc.",
       "key": "RUN@2026-11-20",
-      "cap": 1865516672,
+      "cap": 1967140224,
       "sector": "Technology",
       "peer": "XLK",
       "peer_move": -9.5,
       "hold": null,
-      "latest_close": 7.7100000381,
-      "latest_day": "2026-12-17",
+      "latest_close": 8.1300001144,
+      "latest_day": "2026-12-18",
       "financial_snapshot": "Debt $15,337.9M (lease split unknown), cash $734.5M.",
-      "profile_day": "2026-12-17",
+      "profile_day": "2026-12-18",
       "industry": "Solar",
       "long_history": {
         "months": 60,
@@ -2157,10 +2074,10 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 9.9799995422,
-      "chart": "Latest close is 16.8% above the 2026-11-20 closing low. At least two consecutive higher closes.",
+      "chart": "Latest close is 23.2% above the 2026-11-20 closing low. At least two consecutive higher closes.",
       "price_context": {
         "declining": false,
-        "decade_percentile": 16.6
+        "decade_percentile": 17.1
       }
     },
     "SCSC@2026-11-06": {
@@ -2182,8 +2099,8 @@
       "peer": "XLK",
       "peer_move": -13.1,
       "hold": "Leverage unverified. Confirm debt and book equity from the same balance sheet.",
-      "latest_close": 42.5900001526,
-      "latest_day": "2026-12-17",
+      "latest_close": 44.6500015259,
+      "latest_day": "2026-12-18",
       "long_history": {
         "months": 60,
         "near": 3,
@@ -2191,9 +2108,9 @@
         "older_median_to_peak": 0.6810612269810268
       },
       "stable_reference": 57.75,
-      "baseline_to_peak": 0.9428571428571427,
-      "latest_reference": 61.25000000000001,
-      "chart": "Latest close is 3.9% above the 2026-12-15 closing low. At least two consecutive higher closes."
+      "baseline_to_peak": 0.942857142857143,
+      "latest_reference": 61.24999999999999,
+      "chart": "Latest close is 8.9% above the 2026-12-15 closing low. At least two consecutive higher closes."
     },
     "SDGR@2026-11-20": {
       "day": "2026-11-20",
@@ -2209,15 +2126,15 @@
       "ticker": "SDGR",
       "name": "Schrodinger, Inc.",
       "key": "SDGR@2026-11-20",
-      "cap": 1937006976,
+      "cap": 1834150528,
       "sector": "Healthcare",
       "peer": "XLV",
       "peer_move": -5.9,
       "hold": "Leverage unverified. Confirm debt and book equity from the same balance sheet.",
-      "latest_close": 25.7999992371,
-      "latest_day": "2026-12-17",
+      "latest_close": 24.4300003052,
+      "latest_day": "2026-12-18",
       "financial_snapshot": "Debt $104.6M (lease split unknown), cash $366.4M.",
-      "profile_day": "2026-12-17",
+      "profile_day": "2026-12-18",
       "negative_cash_flow": true,
       "industry": "Health Information Services",
       "long_history": {
@@ -2228,7 +2145,7 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 33.3899993896,
-      "chart": "Latest close is 13.9% above the 2026-12-14 closing low. At least two consecutive higher closes."
+      "chart": "Latest close is 7.9% above the 2026-12-14 closing low. A sustained rebound is unconfirmed."
     },
     "SEDG@2026-11-20": {
       "day": "2026-11-20",
@@ -2244,15 +2161,15 @@
       "ticker": "SEDG",
       "name": "SolarEdge Technologies, Inc.",
       "key": "SEDG@2026-11-20",
-      "cap": 1237049728,
+      "cap": 1351591296,
       "sector": "Technology",
       "peer": "XLK",
       "peer_move": -12.8,
       "hold": null,
-      "latest_close": 19.9799995422,
-      "latest_day": "2026-12-17",
+      "latest_close": 21.8299999237,
+      "latest_day": "2026-12-18",
       "financial_snapshot": "Debt $403.2M (lease split unknown), cash $555.1M.",
-      "profile_day": "2026-12-17",
+      "profile_day": "2026-12-18",
       "industry": "Solar",
       "long_history": {
         "months": 60,
@@ -2263,10 +2180,10 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 27.6599998474,
-      "chart": "Latest close is 9.7% above the 2026-12-15 closing low. At least two consecutive higher closes.",
+      "chart": "Latest close is 19.9% above the 2026-12-15 closing low. At least two consecutive higher closes.",
       "price_context": {
         "declining": false,
-        "decade_percentile": 12.5
+        "decade_percentile": 14.4
       }
     },
     "SMTC@2026-11-20": {
@@ -2287,10 +2204,10 @@
       "peer": "SOXX",
       "peer_move": -20.6,
       "hold": null,
-      "latest_close": 123.6200027466,
-      "latest_day": "2026-12-17",
-      "chart": "Latest close is 43.0% above the 2026-11-24 closing low. At least two consecutive higher closes.",
-      "latest_reference": 125.22000122069998,
+      "latest_close": 125.2200012207,
+      "latest_day": "2026-12-18",
+      "chart": "Latest close is 44.8% above the 2026-11-24 closing low. At least two consecutive higher closes.",
+      "latest_reference": 125.2200012207,
       "long_history": {
         "months": 60,
         "near": 3,
@@ -2313,15 +2230,15 @@
       "ticker": "SNEX",
       "name": "StoneX Group Inc.",
       "key": "SNEX@2026-11-19",
-      "cap": 4525867520,
+      "cap": 4413419520,
       "sector": "Financial Services",
       "peer": "XLF",
       "peer_move": -5.2,
       "hold": "Specialist review required. Deposit funding, credit losses or sector-specific financing need separate analysis.",
-      "latest_close": 37.2299995422,
-      "latest_day": "2026-12-17",
+      "latest_close": 36.3050003052,
+      "latest_day": "2026-12-18",
       "financial_snapshot": "Debt $24,728.6M (lease split unknown), cash $40,503.5M.",
-      "profile_day": "2026-12-17",
+      "profile_day": "2026-12-18",
       "industry": "Capital Markets",
       "long_history": {
         "months": 60,
@@ -2331,7 +2248,7 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 58.0499992371,
-      "chart": "Latest close is 8.9% above the 2026-12-15 closing low. At least two consecutive higher closes."
+      "chart": "Latest close is 6.2% above the 2026-12-15 closing low. A sustained rebound is unconfirmed."
     },
     "STRL@2026-11-04": {
       "day": "2026-11-04",
@@ -2352,8 +2269,8 @@
       "peer": "XLI",
       "peer_move": 0.7,
       "hold": "Leverage unverified. Confirm debt and book equity from the same balance sheet.",
-      "latest_close": 318.2699890137,
-      "latest_day": "2026-12-17",
+      "latest_close": 316.8599853516,
+      "latest_day": "2026-12-18",
       "long_history": {
         "months": 60,
         "near": 3,
@@ -2361,8 +2278,8 @@
       },
       "stable_reference": null,
       "baseline_to_peak": null,
-      "latest_reference": 412.95999145509995,
-      "chart": "Latest close is 30.3% above the 2026-11-05 closing low. At least two consecutive higher closes."
+      "latest_reference": 412.9599914551,
+      "chart": "Latest close is 29.7% above the 2026-11-05 closing low. A sustained rebound is unconfirmed."
     },
     "TEAM@2026-11-06": {
       "day": "2026-11-06",
@@ -2383,8 +2300,8 @@
       "peer": "XLK",
       "peer_move": -10.1,
       "hold": null,
-      "latest_close": 128.9400024414,
-      "latest_day": "2026-12-17",
+      "latest_close": 127.6900024414,
+      "latest_day": "2026-12-18",
       "long_history": {
         "months": 60,
         "near": 11,
@@ -2394,10 +2311,10 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 227.6100006104,
-      "chart": "Latest close is 5.5% above the 2026-12-11 closing low. A sustained rebound is unconfirmed.",
+      "chart": "Latest close is 4.5% above the 2026-12-11 closing low. A sustained rebound is unconfirmed.",
       "price_context": {
         "declining": false,
-        "decade_percentile": 34.5
+        "decade_percentile": 33.9
       }
     },
     "TEM@2026-11-20": {
@@ -2414,15 +2331,15 @@
       "ticker": "TEM",
       "name": "Tempus AI, Inc.",
       "key": "TEM@2026-11-20",
-      "cap": 13155435520,
+      "cap": 13539360768,
       "sector": "Healthcare",
       "peer": "XLV",
       "peer_move": -5.9,
       "hold": null,
-      "latest_close": 65.7900009155,
-      "latest_day": "2026-12-17",
+      "latest_close": 67.7099990845,
+      "latest_day": "2026-12-18",
       "financial_snapshot": "Debt $1,431.9M (lease split unknown), cash $637.4M.",
-      "profile_day": "2026-12-17",
+      "profile_day": "2026-12-18",
       "negative_cash_flow": true,
       "industry": "Health Information Services",
       "long_history": {
@@ -2434,7 +2351,7 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 84.4400024414,
-      "chart": "Latest close is 21.7% above the 2026-11-20 closing low. At least two consecutive higher closes.",
+      "chart": "Latest close is 25.3% above the 2026-11-20 closing low. At least two consecutive higher closes.",
       "price_context": {}
     },
     "TRIP@2026-11-16": {
@@ -2456,8 +2373,8 @@
       "peer": "XLY",
       "peer_move": -3.4,
       "hold": null,
-      "latest_close": 7.3000001907,
-      "latest_day": "2026-12-17",
+      "latest_close": 7.6500000954,
+      "latest_day": "2026-12-18",
       "profile_day": "2026-12-15",
       "long_history": {
         "months": 60,
@@ -2468,10 +2385,10 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 10.1999998093,
-      "chart": "Latest close is 4.6% above the 2026-11-16 closing low. A sustained rebound is unconfirmed.",
+      "chart": "Latest close is 9.6% above the 2026-11-16 closing low. At least two consecutive higher closes.",
       "price_context": {
         "declining": false,
-        "decade_percentile": 0.6
+        "decade_percentile": 0.9
       }
     },
     "TTMI@2026-11-05": {
@@ -2493,8 +2410,8 @@
       "peer": "XLK",
       "peer_move": -15.0,
       "hold": null,
-      "latest_close": 74.0899963379,
-      "latest_day": "2026-12-17",
+      "latest_close": 75.4800033569,
+      "latest_day": "2026-12-18",
       "long_history": {
         "months": 60,
         "near": 2,
@@ -2504,10 +2421,10 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 90.7900009155,
-      "chart": "Latest close is 27.4% above the 2026-11-25 closing low. At least two consecutive higher closes.",
+      "chart": "Latest close is 29.8% above the 2026-11-25 closing low. At least two consecutive higher closes.",
       "price_context": {
         "declining": false,
-        "decade_percentile": 91.6
+        "decade_percentile": 91.7
       }
     },
     "UCTT@2026-11-05": {
@@ -2529,8 +2446,8 @@
       "peer": "SOXX",
       "peer_move": -24.2,
       "hold": null,
-      "latest_close": 41.1599998474,
-      "latest_day": "2026-12-17",
+      "latest_close": 41.1699981689,
+      "latest_day": "2026-12-18",
       "long_history": {
         "months": 60,
         "near": 4,
@@ -2539,11 +2456,11 @@
       },
       "stable_reference": null,
       "baseline_to_peak": null,
-      "latest_reference": 55.8800010681,
+      "latest_reference": 55.88000106809999,
       "chart": "Latest close is 25.1% above the 2026-12-10 closing low. At least two consecutive higher closes.",
       "price_context": {
         "declining": false,
-        "decade_percentile": 75.6
+        "decade_percentile": 75.7
       }
     },
     "UNIT@2026-11-20": {
@@ -2551,24 +2468,24 @@
       "close": 3.5499999523,
       "drop": -31.99,
       "peak_day": "2026-11-06",
-      "reference": 5.2199997902,
+      "reference": 5.219999790200001,
       "near_reference_sessions": 16,
       "range": [
-        4.8499999046,
-        12.75
+        4.849999904600001,
+        12.750000000000004
       ],
       "ticker": "UNIT",
       "name": "Uniti Group Inc.",
       "key": "UNIT@2026-11-20",
-      "cap": 1034442304,
+      "cap": 1131572864,
       "sector": "Real Estate",
       "peer": "XLRE",
       "peer_move": -3.5,
       "hold": "Specialist review required. Deposit funding, credit losses or sector-specific financing need separate analysis.",
-      "latest_close": 4.2600002289,
-      "latest_day": "2026-12-17",
+      "latest_close": 4.6599998474,
+      "latest_day": "2026-12-18",
       "financial_snapshot": "Debt $11,699.2M (lease split unknown), cash $866.7M.",
-      "profile_day": "2026-12-17",
+      "profile_day": "2026-12-18",
       "industry": "REIT - Specialty",
       "long_history": {
         "months": 60,
@@ -2578,7 +2495,7 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 5.2199997902,
-      "chart": "Latest close is 22.1% above the 2026-11-23 closing low. A sustained rebound is unconfirmed."
+      "chart": "Latest close is 33.5% above the 2026-11-23 closing low. At least two consecutive higher closes."
     },
     "VCYT@2026-11-05": {
       "day": "2026-11-05",
@@ -2599,8 +2516,8 @@
       "peer": "XLV",
       "peer_move": -2.5,
       "hold": "Leverage unverified. Confirm debt and book equity from the same balance sheet.",
-      "latest_close": 33.6500015259,
-      "latest_day": "2026-12-17",
+      "latest_close": 34.0699996948,
+      "latest_day": "2026-12-18",
       "long_history": {
         "months": 60,
         "near": 2,
@@ -2609,7 +2526,7 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 52.5200004578,
-      "chart": "Latest close is 40.2% above the 2026-11-05 closing low. A sustained rebound is unconfirmed."
+      "chart": "Latest close is 42.0% above the 2026-11-05 closing low. At least two consecutive higher closes."
     },
     "VICR@2026-11-05": {
       "day": "2026-11-05",
@@ -2630,8 +2547,8 @@
       "peer": "XLK",
       "peer_move": -15.0,
       "hold": null,
-      "latest_close": 146.6499938965,
-      "latest_day": "2026-12-17",
+      "latest_close": 145.0099945068,
+      "latest_day": "2026-12-18",
       "long_history": {
         "months": 60,
         "near": 2,
@@ -2641,10 +2558,10 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 216.6499938965,
-      "chart": "Latest close is 19.3% above the 2026-12-10 closing low. At least two consecutive higher closes.",
+      "chart": "Latest close is 18.0% above the 2026-12-10 closing low. A sustained rebound is unconfirmed.",
       "price_context": {
         "declining": false,
-        "decade_percentile": 90.5
+        "decade_percentile": 90.3
       }
     },
     "WDC@2026-11-05": {
@@ -2666,8 +2583,8 @@
       "peer": "XLK",
       "peer_move": -15.0,
       "hold": "Leverage unverified. Confirm debt and book equity from the same balance sheet.",
-      "latest_close": 380.0299987793,
-      "latest_day": "2026-12-17",
+      "latest_close": 365.1000061035,
+      "latest_day": "2026-12-18",
       "long_history": {
         "months": 60,
         "near": 1,
@@ -2676,7 +2593,7 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 396.2003390743592,
-      "chart": "Latest close is 45.6% above the 2026-11-20 closing low. At least two consecutive higher closes."
+      "chart": "Latest close is 39.9% above the 2026-11-20 closing low. A sustained rebound is unconfirmed."
     },
     "LZ@2026-11-17": {
       "day": "2026-11-17",
@@ -2697,8 +2614,8 @@
       "peer": "XLI",
       "peer_move": -2.8,
       "hold": "Leverage unverified. Confirm debt and book equity from the same balance sheet.",
-      "latest_close": 4.0100002289,
-      "latest_day": "2026-12-17",
+      "latest_close": 4.1199998856,
+      "latest_day": "2026-12-18",
       "long_history": {
         "months": 60,
         "near": 11,
@@ -2707,7 +2624,7 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 6.9000000954,
-      "chart": "Latest close is 3.9% above the 2026-12-16 closing low. A sustained rebound is unconfirmed."
+      "chart": "Latest close is 6.7% above the 2026-12-16 closing low. At least two consecutive higher closes."
     },
     "FRMI@2026-11-03": {
       "day": "2026-11-03",
@@ -2728,8 +2645,8 @@
       "peer": "XLRE",
       "peer_move": 3.7,
       "hold": "Specialist review required. Deposit funding, credit losses or sector-specific financing need separate analysis.",
-      "latest_close": 2.0799999237,
-      "latest_day": "2026-12-17",
+      "latest_close": 2.0899999142,
+      "latest_day": "2026-12-18",
       "long_history": {
         "months": 12,
         "near": 0,
@@ -2738,7 +2655,7 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 3.0199999809,
-      "chart": "Latest close is 35.9% above the 2026-11-05 closing low. A sustained rebound is unconfirmed."
+      "chart": "Latest close is 36.6% above the 2026-11-05 closing low. A sustained rebound is unconfirmed."
     },
     "STRA@2026-11-06": {
       "day": "2026-11-06",
@@ -2759,21 +2676,21 @@
       "peer": "XLP",
       "peer_move": 2.1,
       "hold": "Leverage unverified. Confirm debt and book equity from the same balance sheet.",
-      "latest_close": 51.2400016785,
-      "latest_day": "2026-12-17",
+      "latest_close": 52.3800010681,
+      "latest_day": "2026-12-18",
       "long_history": {
         "months": 60,
         "near": 31,
         "years_with_three": 4,
-        "older_median_to_peak": 1.00407339404126
+        "older_median_to_peak": 1.0040732521021785
       },
       "stable_reference": 80.55833865438676,
       "baseline_to_peak": 0.9971862323978916,
       "latest_reference": 80.7856507010446,
-      "chart": "Latest close is 4.4% above the 2026-12-10 closing low. At least two consecutive higher closes.",
+      "chart": "Latest close is 6.7% above the 2026-12-10 closing low. At least two consecutive higher closes.",
       "price_context": {
         "declining": false,
-        "decade_percentile": 3.2,
+        "decade_percentile": 4.1,
         "elevated": false
       }
     },
@@ -2796,8 +2713,8 @@
       "peer": "SOXX",
       "peer_move": -22.6,
       "hold": "Leverage unverified. Confirm debt and book equity from the same balance sheet.",
-      "latest_close": 255.1999969482,
-      "latest_day": "2026-12-17",
+      "latest_close": 245.4799957275,
+      "latest_day": "2026-12-18",
       "long_history": {
         "months": 60,
         "near": 4,
@@ -2806,7 +2723,7 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 323.4999072436096,
-      "chart": "Latest close is 24.7% above the 2026-11-20 closing low. At least two consecutive higher closes."
+      "chart": "Latest close is 19.9% above the 2026-11-20 closing low. A sustained rebound is unconfirmed."
     },
     "APLD@2026-11-24": {
       "day": "2026-11-24",
@@ -2827,8 +2744,8 @@
       "peer": "XLK",
       "peer_move": -9.9,
       "hold": null,
-      "latest_close": 11.5799999237,
-      "latest_day": "2026-12-17",
+      "latest_close": 12.2700004578,
+      "latest_day": "2026-12-18",
       "long_history": {
         "months": 55,
         "near": 1,
@@ -2838,7 +2755,7 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 17.9099998474,
-      "chart": "Latest close is 12.0% above the 2026-12-14 closing low. At least two consecutive higher closes.",
+      "chart": "Latest close is 18.7% above the 2026-12-14 closing low. At least two consecutive higher closes.",
       "price_context": {
         "declining": false
       }
@@ -2857,15 +2774,15 @@
       "ticker": "BMNR",
       "name": "BitMine Immersion Technologies,",
       "key": "BMNR@2026-11-24",
-      "cap": 7836902400,
+      "cap": 7937134080,
       "sector": "Financial Services",
       "peer": "XLF",
       "peer_move": -4.3,
       "hold": "Specialist review required. Deposit funding, credit losses or sector-specific financing need separate analysis.",
-      "latest_close": 12.5100002289,
-      "latest_day": "2026-12-17",
+      "latest_close": 12.6700000763,
+      "latest_day": "2026-12-18",
       "financial_snapshot": "Debt $1.3M (lease split unknown), cash $545.1M.",
-      "profile_day": "2026-12-17",
+      "profile_day": "2026-12-18",
       "negative_cash_flow": true,
       "industry": "Capital Markets",
       "long_history": {
@@ -2876,7 +2793,7 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 19.223498674386327,
-      "chart": "Latest close is 17.4% above the 2026-12-16 closing low. A sustained rebound is unconfirmed."
+      "chart": "Latest close is 18.9% above the 2026-12-16 closing low. At least two consecutive higher closes."
     },
     "MXL@2026-11-24": {
       "day": "2026-11-24",
@@ -2892,15 +2809,15 @@
       "ticker": "MXL",
       "name": "MaxLinear, Inc",
       "key": "MXL@2026-11-24",
-      "cap": 4988620288,
+      "cap": 4853940224,
       "sector": "Technology",
       "peer": "SOXX",
       "peer_move": -17.2,
       "hold": "Leverage unverified. Confirm debt and book equity from the same balance sheet.",
-      "latest_close": 54.8199996948,
-      "latest_day": "2026-12-17",
+      "latest_close": 53.3400001526,
+      "latest_day": "2026-12-18",
       "financial_snapshot": "Debt $186.0M (lease split unknown), cash $81.1M.",
-      "profile_day": "2026-12-17",
+      "profile_day": "2026-12-18",
       "negative_cash_flow": true,
       "industry": "Semiconductors",
       "long_history": {
@@ -2911,7 +2828,7 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 59.9500007629,
-      "chart": "Latest close is 31.2% above the 2026-12-08 closing low. At least two consecutive higher closes."
+      "chart": "Latest close is 27.7% above the 2026-12-08 closing low. A sustained rebound is unconfirmed."
     },
     "RKLB@2026-11-24": {
       "day": "2026-11-24",
@@ -2927,15 +2844,15 @@
       "ticker": "RKLB",
       "name": "Rocket Lab Corporation",
       "key": "RKLB@2026-11-24",
-      "cap": 38191169536,
+      "cap": 40331223040,
       "sector": "Industrials",
       "peer": "XLI",
       "peer_move": -5.5,
       "hold": null,
-      "latest_close": 56.75,
-      "latest_day": "2026-12-17",
+      "latest_close": 59.9300003052,
+      "latest_day": "2026-12-18",
       "financial_snapshot": "Debt $120.3M (lease split unknown), cash $4,608.0M.",
-      "profile_day": "2026-12-17",
+      "profile_day": "2026-12-18",
       "negative_cash_flow": true,
       "industry": "Aerospace & Defense",
       "long_history": {
@@ -2947,14 +2864,14 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 66.1500015259,
-      "chart": "Latest close is 23.4% above the 2026-11-24 closing low. A sustained rebound is unconfirmed."
+      "chart": "Latest close is 30.3% above the 2026-11-24 closing low. At least two consecutive higher closes."
     },
     "SMTC@2026-11-24": {
       "day": "2026-11-24",
       "close": 86.4599990845,
       "drop": -30.95,
       "peak_day": "2026-11-11",
-      "reference": 125.22000122069998,
+      "reference": 125.2200012207,
       "near_reference_sessions": 51,
       "range": [
         62.5699996948,
@@ -2963,15 +2880,15 @@
       "ticker": "SMTC",
       "name": "Semtech Corporation",
       "key": "SMTC@2026-11-24",
-      "cap": 11591941120,
+      "cap": 11741973504,
       "sector": "Technology",
       "peer": "SOXX",
       "peer_move": -17.2,
       "hold": null,
-      "latest_close": 123.6200027466,
-      "latest_day": "2026-12-17",
+      "latest_close": 125.2200012207,
+      "latest_day": "2026-12-18",
       "financial_snapshot": "Debt $545.3M (lease split unknown), cash $251.4M.",
-      "profile_day": "2026-12-17",
+      "profile_day": "2026-12-18",
       "industry": "Semiconductors",
       "long_history": {
         "months": 60,
@@ -2980,8 +2897,8 @@
       },
       "stable_reference": null,
       "baseline_to_peak": null,
-      "latest_reference": 125.22000122069998,
-      "chart": "Latest close is 43.0% above the 2026-11-24 closing low. At least two consecutive higher closes."
+      "latest_reference": 125.2200012207,
+      "chart": "Latest close is 44.8% above the 2026-11-24 closing low. At least two consecutive higher closes."
     },
     "ADIG@2026-11-12": {
       "day": "2026-11-12",
@@ -2999,8 +2916,8 @@
       "peer": "XLK",
       "peer_move": -0.3,
       "hold": null,
-      "latest_close": 9.3699998856,
-      "latest_day": "2026-12-17",
+      "latest_close": 9.9899997711,
+      "latest_day": "2026-12-18",
       "long_history": {
         "months": 4,
         "near": 2,
@@ -3010,7 +2927,7 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 19.5799999237,
-      "chart": "Latest close is 8.3% above the 2026-12-16 closing low. A sustained rebound is unconfirmed.",
+      "chart": "Latest close is 15.5% above the 2026-12-16 closing low. At least two consecutive higher closes.",
       "price_context": {}
     },
     "AMD@2026-11-25": {
@@ -3027,15 +2944,15 @@
       "ticker": "AMD",
       "name": "Advanced Micro Devices, Inc.",
       "key": "AMD@2026-11-25",
-      "cap": 839416152064,
+      "cap": 848783867904,
       "sector": "Technology",
       "peer": "SOXX",
       "peer_move": -17.4,
       "hold": "Leverage unverified. Confirm debt and book equity from the same balance sheet.",
-      "latest_close": 507.1799926758,
-      "latest_day": "2026-12-17",
+      "latest_close": 512.8400268555,
+      "latest_day": "2026-12-18",
       "financial_snapshot": "Debt $9,211.0M (lease split unknown), cash $15,776.0M.",
-      "profile_day": "2026-12-17",
+      "profile_day": "2026-12-18",
       "industry": "Semiconductors",
       "long_history": {
         "months": 60,
@@ -3045,7 +2962,7 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 585.299987793,
-      "chart": "Latest close is 24.9% above the 2026-11-25 closing low. At least two consecutive higher closes."
+      "chart": "Latest close is 26.3% above the 2026-11-25 closing low. At least two consecutive higher closes."
     },
     "ICHR@2026-11-25": {
       "day": "2026-11-25",
@@ -3061,15 +2978,15 @@
       "ticker": "ICHR",
       "name": "Ichor Holdings",
       "key": "ICHR@2026-11-25",
-      "cap": 1234381568,
+      "cap": 1197932544,
       "sector": "Technology",
       "peer": "SOXX",
       "peer_move": -17.6,
       "hold": "Leverage unverified. Confirm debt and book equity from the same balance sheet.",
-      "latest_close": 32.8499984741,
-      "latest_day": "2026-12-17",
+      "latest_close": 31.8799991608,
+      "latest_day": "2026-12-18",
       "financial_snapshot": "Debt $151.7M (lease split unknown), cash $213.5M.",
-      "profile_day": "2026-12-17",
+      "profile_day": "2026-12-18",
       "negative_cash_flow": true,
       "industry": "Semiconductor Equipment & Materials",
       "long_history": {
@@ -3080,14 +2997,14 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 37.4500007629,
-      "chart": "Latest close is 33.4% above the 2026-12-10 closing low. At least two consecutive higher closes."
+      "chart": "Latest close is 29.4% above the 2026-12-10 closing low. A sustained rebound is unconfirmed."
     },
     "LCID@2026-11-25": {
       "day": "2026-11-25",
       "close": 2.5599999428,
       "drop": -30.25,
       "peak_day": "2026-11-11",
-      "reference": 3.6700000763000005,
+      "reference": 3.6700000763,
       "near_reference_sessions": 15,
       "range": [
         2.9800000191,
@@ -3096,15 +3013,15 @@
       "ticker": "LCID",
       "name": "Lucid Group, Inc.",
       "key": "LCID@2026-11-25",
-      "cap": 1184796032,
+      "cap": 1236308736,
       "sector": "Consumer Cyclical",
       "peer": "XLY",
       "peer_move": -2.9,
       "hold": null,
-      "latest_close": 2.9900000095,
-      "latest_day": "2026-12-17",
+      "latest_close": 3.1199998856,
+      "latest_day": "2026-12-18",
       "financial_snapshot": "Debt $4,846.3M (lease split unknown), cash $935.5M.",
-      "profile_day": "2026-12-17",
+      "profile_day": "2026-12-18",
       "negative_cash_flow": true,
       "industry": "Auto Manufacturers",
       "long_history": {
@@ -3115,11 +3032,8 @@
       },
       "stable_reference": null,
       "baseline_to_peak": null,
-      "latest_reference": 3.6700000763000005,
-      "chart": "Latest close is 28.9% above the 2026-12-08 closing low. At least two consecutive higher closes.",
-      "price_context": {
-        "declining": true
-      }
+      "latest_reference": 3.6700000763,
+      "chart": "Latest close is 34.5% above the 2026-12-08 closing low. At least two consecutive higher closes."
     },
     "AOSL@2026-11-24": {
       "day": "2026-11-24",
@@ -3135,15 +3049,15 @@
       "ticker": "AOSL",
       "name": "Alpha and Omega Semiconductor L",
       "key": "AOSL@2026-11-24",
-      "cap": 837283776,
+      "cap": 847590592,
       "sector": "Technology",
       "peer": "SOXX",
       "peer_move": -17.2,
       "hold": "Leverage unverified. Confirm debt and book equity from the same balance sheet.",
-      "latest_close": 27.6200008392,
-      "latest_day": "2026-12-17",
+      "latest_close": 27.9599990845,
+      "latest_day": "2026-12-18",
       "financial_snapshot": "Debt $25.7M (lease split unknown), cash $175.8M.",
-      "profile_day": "2026-12-17",
+      "profile_day": "2026-12-18",
       "negative_cash_flow": true,
       "falling_sales": true,
       "industry": "Semiconductors",
@@ -3155,7 +3069,7 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 30.860000610399997,
-      "chart": "Latest close is 29.4% above the 2026-11-24 closing low. At least two consecutive higher closes."
+      "chart": "Latest close is 31.0% above the 2026-11-24 closing low. At least two consecutive higher closes."
     },
     "AESI@2026-11-05": {
       "day": "2026-11-05",
@@ -3176,8 +3090,8 @@
       "peer": "XLE",
       "peer_move": -10.0,
       "hold": null,
-      "latest_close": 5.8000001907,
-      "latest_day": "2026-12-17",
+      "latest_close": 6.0900001526,
+      "latest_day": "2026-12-18",
       "long_history": {
         "months": 43,
         "near": 3,
@@ -3187,7 +3101,7 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 9.4399995804,
-      "chart": "Latest close is 21.8% above the 2026-12-15 closing low. At least two consecutive higher closes.",
+      "chart": "Latest close is 27.9% above the 2026-12-15 closing low. At least two consecutive higher closes.",
       "price_context": {
         "declining": false
       }
@@ -3211,8 +3125,8 @@
       "peer": "XLRE",
       "peer_move": 1.4,
       "hold": "Specialist review required. Deposit funding, credit losses or sector-specific financing need separate analysis.",
-      "latest_close": 1.9800000191,
-      "latest_day": "2026-12-17",
+      "latest_close": 2.1500000954,
+      "latest_day": "2026-12-18",
       "long_history": {
         "months": 60,
         "near": 1,
@@ -3221,7 +3135,7 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 2.1800000668,
-      "chart": "Latest close is 32.0% above the 2026-11-16 closing low. A sustained rebound is unconfirmed."
+      "chart": "Latest close is 43.3% above the 2026-11-16 closing low. At least two consecutive higher closes."
     },
     "SNDK@2026-11-24": {
       "day": "2026-11-24",
@@ -3237,15 +3151,15 @@
       "ticker": "SNDK",
       "name": "Sandisk Corporation",
       "key": "SNDK@2026-11-24",
-      "cap": 109904306176,
+      "cap": 105089228800,
       "sector": "Technology",
       "peer": "XLK",
       "peer_move": -9.9,
       "hold": null,
-      "latest_close": 96.5500030518,
-      "latest_day": "2026-12-17",
+      "latest_close": 92.3199996948,
+      "latest_day": "2026-12-18",
       "financial_snapshot": "Debt $201.0M (lease split unknown), cash $5,206.0M.",
-      "profile_day": "2026-12-17",
+      "profile_day": "2026-12-18",
       "industry": "Computer Hardware",
       "long_history": {
         "months": 21,
@@ -3256,7 +3170,7 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 122.2112503052,
-      "chart": "Latest close is 31.2% above the 2026-11-25 closing low. At least two consecutive higher closes.",
+      "chart": "Latest close is 25.4% above the 2026-11-25 closing low. A sustained rebound is unconfirmed.",
       "price_context": {}
     },
     "VSXY@2026-12-03": {
@@ -3268,20 +3182,20 @@
       "near_reference_sessions": 20,
       "range": [
         33.7900009155,
-        113.5199966431
+        113.51999664309999
       ],
       "ticker": "VSXY",
       "name": "Victorias Secret & Co.",
       "key": "VSXY@2026-12-03",
-      "cap": 6372657152,
+      "cap": 6432558080,
       "sector": "Consumer Cyclical",
       "peer": "XLY",
       "peer_move": 0.4,
       "hold": null,
-      "latest_close": 79.7900009155,
-      "latest_day": "2026-12-17",
+      "latest_close": 80.5400009155,
+      "latest_day": "2026-12-18",
       "financial_snapshot": "Debt $2,931.0M (lease split unknown), cash $274.0M.",
-      "profile_day": "2026-12-17",
+      "profile_day": "2026-12-18",
       "industry": "Apparel Retail",
       "long_history": {
         "months": 60,
@@ -3292,7 +3206,7 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 103.0800018311,
-      "chart": "Latest close is 15.2% above the 2026-12-03 closing low. A sustained rebound is unconfirmed.",
+      "chart": "Latest close is 16.3% above the 2026-12-03 closing low. A sustained rebound is unconfirmed.",
       "price_context": {
         "declining": false
       }
@@ -3316,8 +3230,8 @@
       "peer": "SOXX",
       "peer_move": -6.4,
       "hold": null,
-      "latest_close": 19.9099998474,
-      "latest_day": "2026-12-17",
+      "latest_close": 20.0100002289,
+      "latest_day": "2026-12-18",
       "long_history": {
         "months": 60,
         "near": 14,
@@ -3327,10 +3241,10 @@
       "stable_reference": 28.3799991608,
       "baseline_to_peak": 1.0132095297706654,
       "latest_reference": 28.0100002289,
-      "chart": "Latest close is 6.2% above the 2026-12-14 closing low. At least two consecutive higher closes.",
+      "chart": "Latest close is 6.7% above the 2026-12-14 closing low. At least two consecutive higher closes.",
       "price_context": {
         "declining": false,
-        "decade_percentile": 66.7,
+        "decade_percentile": 66.9,
         "elevated": true
       }
     },
@@ -3353,8 +3267,8 @@
       "peer": "XLY",
       "peer_move": -4.7,
       "hold": null,
-      "latest_close": 26.0699996948,
-      "latest_day": "2026-12-17",
+      "latest_close": 26.1399993896,
+      "latest_day": "2026-12-18",
       "long_history": {
         "months": 37,
         "near": 8,
@@ -3364,7 +3278,7 @@
       "stable_reference": 33.6500015259,
       "baseline_to_peak": 0.9267419513413738,
       "latest_reference": 36.3100013733,
-      "chart": "Latest close is 9.3% above the 2026-12-15 closing low. At least two consecutive higher closes.",
+      "chart": "Latest close is 9.6% above the 2026-12-15 closing low. At least two consecutive higher closes.",
       "price_context": {}
     },
     "APLD@2026-12-11": {
@@ -3381,15 +3295,15 @@
       "ticker": "APLD",
       "name": "Applied Digital Corporation",
       "key": "APLD@2026-12-11",
-      "cap": 3501643008,
+      "cap": 3710290176,
       "sector": "Technology",
       "peer": "XLK",
       "peer_move": -6.6,
       "hold": null,
-      "latest_close": 11.5799999237,
-      "latest_day": "2026-12-17",
+      "latest_close": 12.2700004578,
+      "latest_day": "2026-12-18",
       "financial_snapshot": "Debt $6,483.4M (lease split unknown), cash $2,949.9M.",
-      "profile_day": "2026-12-17",
+      "profile_day": "2026-12-18",
       "industry": "Information Technology Services",
       "long_history": {
         "months": 56,
@@ -3400,7 +3314,7 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 16.1700000763,
-      "chart": "Latest close is 12.0% above the 2026-12-14 closing low. At least two consecutive higher closes.",
+      "chart": "Latest close is 18.7% above the 2026-12-14 closing low. At least two consecutive higher closes.",
       "price_context": {
         "declining": false
       }
@@ -3419,15 +3333,15 @@
       "ticker": "BHF",
       "name": "Brighthouse Financial, Inc.",
       "key": "BHF@2026-12-11",
-      "cap": 1614369024,
+      "cap": 1600566144,
       "sector": "Financial Services",
       "peer": "XLF",
       "peer_move": -4.0,
       "hold": "Specialist review required. Deposit funding, credit losses or sector-specific financing need separate analysis.",
-      "latest_close": 28.0699996948,
-      "latest_day": "2026-12-17",
+      "latest_close": 27.8299999237,
+      "latest_day": "2026-12-18",
       "financial_snapshot": "Debt $13,859.0M (lease split unknown), cash $10,060.0M.",
-      "profile_day": "2026-12-17",
+      "profile_day": "2026-12-18",
       "negative_cash_flow": true,
       "falling_sales": true,
       "industry": "Insurance - Life",
@@ -3439,7 +3353,7 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 44.8400001526,
-      "chart": "Latest close is 4.6% above the 2026-12-11 closing low. A sustained rebound is unconfirmed."
+      "chart": "Latest close is 3.7% above the 2026-12-11 closing low. A sustained rebound is unconfirmed."
     },
     "CRDO@2026-12-14": {
       "day": "2026-12-14",
@@ -3455,15 +3369,15 @@
       "ticker": "CRDO",
       "name": "Credo Technology Group Holding ",
       "key": "CRDO@2026-12-14",
-      "cap": 20259313664,
+      "cap": 19364909056,
       "sector": "Technology",
       "peer": "SOXX",
       "peer_move": -6.2,
       "hold": null,
-      "latest_close": 107.1399993896,
-      "latest_day": "2026-12-17",
+      "latest_close": 102.4100036621,
+      "latest_day": "2026-12-18",
       "financial_snapshot": "Debt $25.0M (lease split unknown), cash $872.6M.",
-      "profile_day": "2026-12-17",
+      "profile_day": "2026-12-18",
       "industry": "Semiconductors",
       "long_history": {
         "months": 58,
@@ -3474,7 +3388,7 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 120.4300003052,
-      "chart": "Latest close is 28.0% above the 2026-12-14 closing low. At least two consecutive higher closes."
+      "chart": "Latest close is 22.4% above the 2026-12-14 closing low. A sustained rebound is unconfirmed."
     },
     "MARA@2026-12-14": {
       "day": "2026-12-14",
@@ -3490,15 +3404,15 @@
       "ticker": "MARA",
       "name": "MARA Holdings, Inc.",
       "key": "MARA@2026-12-14",
-      "cap": 1820809984,
+      "cap": 1952528256,
       "sector": "Financial Services",
       "peer": "XLF",
       "peer_move": -6.2,
       "hold": "Specialist review required. Deposit funding, credit losses or sector-specific financing need separate analysis.",
-      "latest_close": 4.6999998093,
-      "latest_day": "2026-12-17",
+      "latest_close": 5.0399999619,
+      "latest_day": "2026-12-18",
       "financial_snapshot": "Debt $3,079.8M (lease split unknown), cash $946.5M.",
-      "profile_day": "2026-12-17",
+      "profile_day": "2026-12-18",
       "negative_cash_flow": true,
       "falling_sales": true,
       "industry": "Capital Markets",
@@ -3510,31 +3424,31 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 6.3899998665,
-      "chart": "Latest close is 9.0% above the 2026-12-15 closing low. At least two consecutive higher closes."
+      "chart": "Latest close is 16.9% above the 2026-12-15 closing low. At least two consecutive higher closes."
     },
     "MSTR@2026-12-14": {
       "day": "2026-12-14",
       "close": 59.0499992371,
       "drop": -30.85,
       "peak_day": "2026-12-01",
-      "reference": 85.38999938960002,
+      "reference": 85.3899993896,
       "near_reference_sessions": 21,
       "range": [
-        77.55000305180002,
-        195.94000244140005
+        77.5500030518,
+        195.9400024414
       ],
       "ticker": "MSTR",
       "name": "Strategy Inc",
       "key": "MSTR@2026-12-14",
-      "cap": 25615204352,
+      "cap": 25767677952,
       "sector": "Technology",
       "peer": "XLK",
       "peer_move": -7.5,
       "hold": "Leverage unverified. Confirm debt and book equity from the same balance sheet.",
-      "latest_close": 58.7999992371,
-      "latest_day": "2026-12-17",
+      "latest_close": 59.1500015259,
+      "latest_day": "2026-12-18",
       "financial_snapshot": "Debt $6,776.2M (lease split unknown), cash $5,905.9M.",
-      "profile_day": "2026-12-17",
+      "profile_day": "2026-12-18",
       "negative_cash_flow": true,
       "falling_sales": true,
       "industry": "Software - Application",
@@ -3546,7 +3460,7 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 85.3899993896,
-      "chart": "Latest close is 9.6% above the 2026-12-16 closing low. A sustained rebound is unconfirmed."
+      "chart": "Latest close is 10.3% above the 2026-12-16 closing low. At least two consecutive higher closes."
     },
     "PLAB@2026-12-14": {
       "day": "2026-12-14",
@@ -3562,15 +3476,15 @@
       "ticker": "PLAB",
       "name": "Photronics, Inc.",
       "key": "PLAB@2026-12-14",
-      "cap": 1174633600,
+      "cap": 1180533376,
       "sector": "Technology",
       "peer": "SOXX",
       "peer_move": -10.7,
       "hold": null,
-      "latest_close": 19.9099998474,
-      "latest_day": "2026-12-17",
+      "latest_close": 20.0100002289,
+      "latest_day": "2026-12-18",
       "financial_snapshot": "Debt $3.9M (lease split unknown), cash $639.9M.",
-      "profile_day": "2026-12-17",
+      "profile_day": "2026-12-18",
       "industry": "Semiconductor Equipment & Materials",
       "long_history": {
         "months": 60,
@@ -3581,10 +3495,10 @@
       "stable_reference": 28.3799991608,
       "baseline_to_peak": 1.0132095297706654,
       "latest_reference": 28.0100002289,
-      "chart": "Latest close is 6.2% above the 2026-12-14 closing low. At least two consecutive higher closes.",
+      "chart": "Latest close is 6.7% above the 2026-12-14 closing low. At least two consecutive higher closes.",
       "price_context": {
         "declining": false,
-        "decade_percentile": 66.7,
+        "decade_percentile": 66.9,
         "elevated": true
       }
     },
@@ -3597,20 +3511,20 @@
       "near_reference_sessions": 54,
       "range": [
         9.8500003815,
-        28.9799995422
+        28.979999542199998
       ],
       "ticker": "WULF",
       "name": "TeraWulf Inc.",
       "key": "WULF@2026-12-14",
-      "cap": 5170688000,
+      "cap": 5637102592,
       "sector": "Financial Services",
       "peer": "XLF",
       "peer_move": -6.2,
       "hold": "Specialist review required. Deposit funding, credit losses or sector-specific financing need separate analysis.",
-      "latest_close": 10.3100004196,
-      "latest_day": "2026-12-17",
+      "latest_close": 11.2399997711,
+      "latest_day": "2026-12-18",
       "financial_snapshot": "Debt $5,258.4M (lease split unknown), cash $1,602.1M.",
-      "profile_day": "2026-12-17",
+      "profile_day": "2026-12-18",
       "negative_cash_flow": true,
       "industry": "Capital Markets",
       "long_history": {
@@ -3621,7 +3535,7 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 13.0600004196,
-      "chart": "Latest close is 18.4% above the 2026-12-14 closing low. At least two consecutive higher closes."
+      "chart": "Latest close is 29.0% above the 2026-12-14 closing low. At least two consecutive higher closes."
     },
     "BIRK@2026-12-15": {
       "day": "2026-12-15",
@@ -3631,21 +3545,21 @@
       "reference": 34.1599998474,
       "near_reference_sessions": 105,
       "range": [
-        30.0100002289,
+        30.010000228899997,
         48.9700012207
       ],
       "ticker": "BIRK",
       "name": "Birkenstock Holding plc",
       "key": "BIRK@2026-12-15",
-      "cap": 4304840192,
+      "cap": 4316399104,
       "sector": "Consumer Cyclical",
       "peer": "XLY",
       "peer_move": -5.9,
       "hold": null,
-      "latest_close": 26.0699996948,
-      "latest_day": "2026-12-17",
+      "latest_close": 26.1399993896,
+      "latest_day": "2026-12-18",
       "financial_snapshot": null,
-      "profile_day": "2026-12-17",
+      "profile_day": "2026-12-18",
       "industry": "Footwear & Accessories",
       "long_history": {
         "months": 38,
@@ -3656,7 +3570,7 @@
       "stable_reference": null,
       "baseline_to_peak": null,
       "latest_reference": 34.1599998474,
-      "chart": "Latest close is 9.3% above the 2026-12-15 closing low. At least two consecutive higher closes.",
+      "chart": "Latest close is 9.6% above the 2026-12-15 closing low. At least two consecutive higher closes.",
       "price_context": {}
     },
     "GLXY@2026-12-15": {
@@ -3664,32 +3578,32 @@
       "close": 8.7899999619,
       "drop": -30.68,
       "peak_day": "2026-12-01",
-      "reference": 12.680000305200002,
+      "reference": 12.680000305199998,
       "near_reference_sessions": 11,
       "range": [
-        11.220000267000001,
+        11.220000267,
         34.3100013733
       ],
       "ticker": "GLXY",
       "name": "Galaxy Digital Inc.",
       "key": "GLXY@2026-12-15",
-      "cap": 4042523136,
+      "cap": 4196818176,
       "sector": "Financial Services",
       "peer": "XLF",
       "peer_move": -7.1,
       "hold": "Specialist review required. Deposit funding, credit losses or sector-specific financing need separate analysis.",
-      "latest_close": 10.4799995422,
-      "latest_day": "2026-12-17",
+      "latest_close": 10.8800001144,
+      "latest_day": "2026-12-18",
       "financial_snapshot": "Debt $9,321.7M (lease split unknown), cash $4,512.3M.",
-      "profile_day": "2026-12-17",
+      "profile_day": "2026-12-18",
       "negative_cash_flow": true,
       "falling_sales": true,
       "industry": "Capital Markets",
       "long_history": null,
       "stable_reference": null,
       "baseline_to_peak": null,
-      "latest_reference": 12.680000305200002,
-      "chart": "Latest close is 19.2% above the 2026-12-15 closing low. At least two consecutive higher closes."
+      "latest_reference": 12.680000305199998,
+      "chart": "Latest close is 23.8% above the 2026-12-15 closing low. At least two consecutive higher closes."
     },
     "MLKN@2026-12-17": {
       "day": "2026-12-17",
@@ -3699,40 +3613,40 @@
       "reference": 19.5499992371,
       "near_reference_sessions": 124,
       "range": [
-        13.691639705885443,
+        13.691638752389325,
         24.07411702020592
       ],
       "ticker": "MLKN",
       "name": "MillerKnoll, Inc.",
       "key": "MLKN@2026-12-17",
-      "cap": 894397312,
+      "cap": 881325376,
       "sector": "Consumer Cyclical",
       "peer": "XLY",
       "peer_move": -1.6,
       "hold": null,
-      "latest_close": 13.0,
-      "latest_day": "2026-12-17",
+      "latest_close": 12.8100004196,
+      "latest_day": "2026-12-18",
       "financial_snapshot": "Debt $1,811.8M (lease split unknown), cash $167.9M.",
-      "profile_day": "2026-12-17",
+      "profile_day": "2026-12-18",
       "industry": "Furnishings, Fixtures & Appliances",
-      "stable_reference": 20.583241170440306,
-      "baseline_to_peak": 1.0528512518496433,
-      "latest_reference": 19.5499992371,
-      "chart": "No completed session since the alert.",
-      "price_context": {
-        "declining": false,
-        "decade_percentile": 1.0,
-        "elevated": false
-      },
       "long_history": {
         "months": 60,
         "near": 21,
         "years_with_three": 3,
-        "older_median_to_peak": 1.0554234828754516
+        "older_median_to_peak": 1.055423760462471
+      },
+      "stable_reference": 20.583241170440306,
+      "baseline_to_peak": 1.0528512518496433,
+      "latest_reference": 19.5499992371,
+      "chart": "Latest close is at the post-alert low.",
+      "price_context": {
+        "declining": false,
+        "decade_percentile": 0.6,
+        "elevated": false
       }
     }
   },
-  "last_scan": "2026-12-17",
+  "last_scan": "2026-12-18",
   "early_seen": [
     "NVDA@2026-11-20",
     "BE@2026-11-20",
@@ -3804,7 +3718,8 @@
     "2026-12-17": [
       "MLKN",
       "PLAB"
-    ]
+    ],
+    "2026-12-18": []
   },
   "reviewed": {
     "NVDA@2026-11-20": "30059f16eec442c4155f67f7602b41cfc50f376b67248a38167387c7d4e974b5",
@@ -3845,9 +3760,10 @@
     "GTM": "2026-12-14",
     "MLKN": "2026-12-17",
     "AAP": "2026-12-17",
-    "LZB": "2026-12-15",
+    "LZB": "2026-12-18",
     "UAA": "2026-12-16",
     "OLN": "2026-12-16",
-    "DLB": "2026-12-16"
+    "DLB": "2026-12-18",
+    "PRGS": "2026-12-18"
   }
 }
