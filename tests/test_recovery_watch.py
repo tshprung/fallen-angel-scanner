@@ -389,6 +389,55 @@ def test_missing_evidence_is_a_visible_hold(monkeypatch,tmp_path):
     rows=research.followup({"watch":{e["key"]:e},"early_seen":[e["key"]]},NOW)
     assert "Current reporting period unverified" in preview(tmp_path,"followup",rows)
 
+
+def test_watchlist_release_cutoff_cache_and_new_warning(monkeypatch):
+    class Client:
+        def __init__(self, sec): pass
+        def get(self, row, cik):
+            if row["url"].endswith("-index.htm"):
+                return '<table><tr><td>1</td><td>Release</td><td><a href="q.htm">Results</a></td><td>EX-99.1</td></tr></table>', None
+            return "<p>Delayed customer orders reduced quarterly sales significantly. Order volumes may improve next year.</p>" * 3, None
+    calls = []
+    def model(*args, **kwargs):
+        calls.append(args[2])
+        assert args[0] == research.MODEL and kwargs["fields"] == research.NOTE_FIELDS
+        return json.dumps(dict(change="Delayed orders hurt sales.",
+                               change_evidence="Delayed customer orders reduced quarterly sales significantly.",
+                               watch="Check order volumes.",watch_evidence="Order volumes may improve next year."))
+    monkeypatch.setattr(research,"DocumentClient", Client)
+    monkeypatch.setattr(research,"model_call",model)
+    monkeypatch.setattr(research,"Wallet",lambda:object())
+    cache = {}
+    def at(day):
+        return research.release_context("CROX",research.utc(day),"2025-06-30",cache,CrocsSEC())
+    assert at("2025-08-07T10:00:00Z") == {}
+    note = at("2025-08-07T12:00:00Z")
+    assert note == at("2025-08-10")
+    assert note["source"][1].endswith("/q.htm") and note["watch"] == "Check order volumes."
+    assert "warning" in at("2025-08-12") and "change" not in at("2025-08-12")
+    assert calls == ["CROX"]
+
+
+@pytest.mark.parametrize("change", ["Buy this business.", "Sales missed by 55%.", ""])
+def test_release_claims_require_support(change):
+    quote = "Sales missed expectations after customer delays."
+    data = dict(change=change,change_evidence=quote,watch="",watch_evidence="")
+    with pytest.raises(SourceUnavailable):
+        research.checked_note(json.dumps(data),quote)
+    with pytest.raises(SourceUnavailable):
+        research.checked_note(json.dumps(dict(data,change="Sales missed expectations.")),"Unrelated text.")
+
+
+def test_close_trend_needs_completed_history():
+    close = pd.Series(range(300,48,-1),index=pd.bdate_range("2025-01-02",periods=252))
+    result = recovery_prices.closing_trend(close,close.index)
+    assert result["falling"] and "52-week closing low" in result["text"]
+    close.iloc[-2:] = [55,57]
+    result = recovery_prices.closing_trend(close,close.index)
+    assert "Two higher closes" in result["text"] and result["falling"]
+    assert recovery_prices.closing_trend(close.drop(close.index[-2]),close.index) == {}
+    assert "52-week" not in recovery_prices.closing_trend(close.iloc[-70:],close.index)["text"]
+
 def test_monthly_reservation_and_three_daily_issuers():
     ledger={"months":{"2026-11":2_900_000},"days":{}}
     research.reserve(ledger,"2026-11","2026-11-23","ABC",100_000)

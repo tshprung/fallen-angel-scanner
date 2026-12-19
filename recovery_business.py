@@ -95,7 +95,19 @@ def sales_trend(annual, quarterly, quarter, growth, peer_growth=None):
             if (sales.iloc[0] > sales.iloc[1] > sales.iloc[2] and growth < 0
                     and number(peer_growth) and peer_growth <= growth):
                 return "Both down after company growth. Possibly cyclical."
-    if {"Operating Revenue","Operating Income"}.issubset(quarterly.index) and quarterly.columns.is_unique:
+    margins = comparable_margins(quarterly,quarter)
+    if margins:
+        old, new = margins
+        if old-new >= .01:
+            return f"Operating margin {old:.1%} → {new:.1%}. Duration unclear."
+        if new-old >= .01:
+            return f"Operating margin {old:.1%} → {new:.1%}. Recovery unconfirmed."
+    return "Duration unclear."
+
+
+def comparable_margins(quarterly, quarter):
+    if ({"Operating Revenue","Operating Income"}.issubset(quarterly.index)
+            and quarterly.columns.is_unique and quarterly.index.is_unique):
         frames = quarterly.sort_index(axis=1, ascending=False)
         if (len(frames.columns) >= 5 and abs((frames.columns[0].date()-quarter).days) <= 31
                 and 340 <= (frames.columns[0]-frames.columns[4]).days <= 390):
@@ -103,11 +115,32 @@ def sales_trend(annual, quarterly, quarter, growth, peer_growth=None):
             profit = frames.loc["Operating Income"].iloc[[0,4]]
             if all(number(v) and v > 0 for v in revenue) and all(number(v) for v in profit):
                 new, old = profit / revenue
-                if old-new >= .01:
-                    return f"Operating margin {old:.1%} → {new:.1%}. Duration unclear."
-                if new-old >= .01:
-                    return f"Operating margin {old:.1%} → {new:.1%}. Recovery unconfirmed."
-    return "Duration unclear."
+                return old, new
+
+
+def operating_readout(growth, margins):
+    """Describe results only. A margin improvement may still leave an operating loss."""
+    if not number(growth):
+        return {}
+    watch = "Check for a return to sales growth." if growth < 0 else "Check whether profits keep pace with sales."
+    if not margins:
+        return {"watch":watch}
+    old, new = margins
+    sales = "Sales rose" if growth > 0 else "Sales fell" if growth < 0 else "Sales were flat"
+    if new < 0:
+        view = sales + ". Operations remain loss-making." if old < 0 else sales + ". Operations turned loss-making."
+        watch = "Watch for an operating profit."
+    elif old < 0 < new:
+        view = sales + ". Operations returned to profit."
+        watch = "Check if profitability holds next quarter."
+    elif old-new >= .01:
+        view = sales + ". Profit per dollar of sales fell."
+        watch = "Check for a margin recovery."
+    elif new-old >= .01:
+        view = sales + ". Profit per dollar of sales improved."
+    else:
+        view = sales + ". Operating margin changed little."
+    return {"readout":view, "watch":watch}
 
 
 def peer_choices(ticker, industry):
@@ -156,7 +189,10 @@ def business_context(ticker, as_of):
         return {}
     choices = optional(lambda: peer_choices(ticker,info.get("industryKey"))) or []
     result = comparison(ticker,info,quarter,as_of,choices,lambda peer: yf.Ticker(peer).get_info())
+    result["quarter"] = quarter.isoformat()
     result["financing"] = optional(lambda: financing(stock.quarterly_balance_sheet,quarter,info.get("totalDebt")))
-    result["trend"] = optional(lambda: sales_trend(stock.income_stmt,stock.quarterly_income_stmt,
-                                                   quarter,info.get("revenueGrowth"),result.get("peer_growth")))
+    growth = info.get("revenueGrowth")
+    quarterly = optional(lambda: stock.quarterly_income_stmt)
+    result["trend"] = optional(lambda: sales_trend(stock.income_stmt,quarterly,quarter,growth,result.get("peer_growth")))
+    result.update(operating_readout(growth, optional(lambda: comparable_margins(quarterly,quarter))))
     return result

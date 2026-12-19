@@ -93,8 +93,9 @@ def test_rotation_does_not_promote_a_cash_burning_decline(tmp_path):
     assert tickers==["CHEM","C","D"]
     msg=BytesParser(policy=default).parsebytes((tmp_path/"digest.eml").read_bytes())
     plain=msg.get_body(("plain",)).get_content().splitlines()
-    assert any("A & B · Chemicals" in line for line in plain)
-    assert "Sales +2.0%." in plain
+    assert any("A & B (CHEM)" in line for line in plain)
+    assert any("Chemicals · $20.00" in line for line in plain)
+    assert "• Sales +2.0%. Debt breakdown unavailable." in plain
     (tmp_path/"watchlist.json").write_text(json.dumps([weak]))
     assert watch.compose_digest(tmp_path,now)[1]==["WEAK"]
     assert "Falling sales and negative" in (tmp_path/"digest.html").read_text(encoding="utf-8")
@@ -123,6 +124,12 @@ def test_margin_uses_prior_year_not_sequential_quarter():
                      columns=pd.to_datetime(["2026-09-30","2026-06-30","2026-03-31","2025-12-31","2025-09-30"]))
     assert business.sales_trend(pd.DataFrame(),q,QUARTER,.01)=="Operating margin 7.0% → 4.0%. Duration unclear."
     assert business.sales_trend(pd.DataFrame(),q.iloc[:,:4],QUARTER,.01)=="Duration unclear."
+    readout = business.operating_readout(.01, business.comparable_margins(q,QUARTER))
+    assert "Sales rose" in readout["readout"] and "fell" in readout["readout"]
+    assert "margin recovery" in readout["watch"]
+    assert "loss-making" in business.operating_readout(.12,(-.1,-.05))["readout"]
+    assert "readout" not in business.operating_readout(.15,None)
+    assert business.operating_readout(None,(.05,.10)) == {}
 
 
 def test_low_gets_priority_but_does_not_revive_older_episode():
@@ -159,7 +166,10 @@ def test_final_three_only_short_digest_and_provider_failure(tmp_path):
     assert "Negative trailing operating cash flow." in body
     assert "Debt breakdown unavailable." in body
     assert body.count("Structural risk.")==2
-    assert all(len(p.text_content().split())<=42 for p in html.fromstring(body).xpath("//p[b]"))
+    sections = html.fromstring(body).xpath("//ul")
+    assert len(sections) == 3
+    assert all(len(section.xpath("./li")) <= 3 and len(section.text_content().split()) <= 42
+               for section in sections)
 
 
 def test_decade_low_survives_profile_limit_and_held_low_stays_out(monkeypatch,tmp_path):
@@ -191,3 +201,40 @@ def test_decade_low_survives_profile_limit_and_held_low_stays_out(monkeypatch,tm
     assert len(calls)==24 and "HELD" in calls and "LOW" in calls
     assert rows[0]["ticker"]=="LOW" and rows[0]["negative_cash_flow"]
     assert all(row["ticker"]!="HELD" for row in rows)
+
+
+def test_release_only_for_final_watchlist_never_overrides_hold(tmp_path):
+    base = dict(latest_close=20.,stable_reference=30.,drop=-25.,watchlist_reason="smaller drop",
+                closing_trend={"falling":True,"text":"Below falling 50-day average ($25.00)."})
+    (tmp_path/"early.json").write_text('{"rows":[]}')
+    held = dict(ticker="HELD",status="Research hold",brief="Newer disclosure requires review.")
+    (tmp_path/"followup.json").write_text(json.dumps({"rows":[held]}))
+    (tmp_path/"coverage.json").write_text('{"date":"2026-12-18"}')
+    (tmp_path/"watchlist.json").write_text(json.dumps([dict(base,ticker=t) for t in ("A","B","C")]))
+    calls = []
+    def release(ticker, quarter):
+        calls.append((ticker,quarter))
+        if ticker == "B":
+            raise TimeoutError
+        return dict(change="Delayed <orders> hurt sales.",watch="Check new orders.",debt_update=True,
+                    source=["Results · 2026-12-17","https://www.sec.gov/Archives/edgar/data/1/a.htm"])
+    def financial(ticker,day):
+        return dict(quarter="2026-08-31",financing="Borrowings $0.",sales="Sales +2.0%")
+    _,tickers=watch.compose_digest(tmp_path,datetime(2026,12,19,tzinfo=timezone.utc),
+                                   business_lookup=financial,release_lookup=release)
+    assert tickers==["HELD","A","B"] and calls==[("A","2026-08-31"),("B","2026-08-31")]
+    body = (tmp_path/"digest.html").read_text(encoding="utf-8")
+    assert "Research hold" in body and "Newer disclosure requires review." in body
+    assert "Delayed &lt;orders&gt;" in body and "Check new orders." in body
+    assert "AI release excerpt only" in body and "Filings unreviewed" in body
+    assert "Recheck debt" in body and body.count("Borrowings $0.") == 2
+    assert "Wait for a turn" in body and "50-day average" in body
+    assert "2026-08-31" in body and "Results · 2026-12-17" in body
+
+
+def test_vendor_sales_do_not_hide_issuer_explanation():
+    summary = dict(business_change="Usage fell.",issue_outlook="Duration unclear.",
+                   risk="Contracts expiring.",checkpoint="Check renewals.")
+    body = watch.brief_company(dict(ticker="ABC",business_summary=summary,
+                                     business_context={"sales":"Sales -3.0%"}))
+    assert all(value in body for value in summary.values()) and "Sales -3.0%" in body
