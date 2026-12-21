@@ -235,28 +235,49 @@ def current_quote(symbol, now):
     return None
 
 def drop_events(bars, calendar, start, minimum_drop=.30):
-    """A crossing is one episode. Missing sessions cannot create a crossing or reset one."""
+    """Detect sharp or month-long losses once per continuous drawdown."""
     data = bars.reindex(calendar)
     close = distribution_adjusted_close(bars).reindex(calendar)
-    previous = close.shift(1).rolling(10, min_periods=10).max()
-    losses = close / previous - 1
-    rows = []
     threshold = -minimum_drop + 1e-12
-    for i in np.flatnonzero(((losses <= threshold) & (losses.shift() > threshold)).to_numpy()):
+    # Compare consecutive complete windows independently. A missing close or
+    # the first available longer window must not manufacture a crossing.
+    losses = {}
+    crossings = {}
+    for window in (10, 21):
+        loss = close / close.shift(1).rolling(window, min_periods=window).max() - 1
+        losses[window] = loss
+        crossed = (loss <= threshold) & (loss.shift() > threshold)
+        for i in np.flatnonzero(crossed.to_numpy()):
+            # Keep the original short-window peak when both trigger together.
+            crossings.setdefault(i, window)
+
+    rows = []
+    last = None
+    for i, window in sorted(crossings.items()):
+        # A slide can accelerate through the short threshold a few days later.
+        # Re-arm only after a confirmed exit, even if the first hit predates start.
+        if last is not None:
+            episode = losses[21].iloc[last:i]
+            if not episode.notna().any():
+                episode = losses[10].iloc[last:i]
+            if not (episode > threshold).any():
+                continue
+        last = i
         day = calendar[i]
         if day < start:
             continue
-        peak_day = close.iloc[i-10:i].iloc[::-1].idxmax()
-        prior_year = close.iloc[max(0,i-262):i-10]
+        peak_day = close.iloc[i-window:i].iloc[::-1].idxmax()
+        peak = close.at[peak_day]
+        prior_year = close.iloc[max(0, i-window-252):i-window]
         near_reference = None
         if len(prior_year) == 252 and prior_year.notna().all():
-            peak = previous.iloc[i]
             near_reference = int(prior_year.between(0.90 * peak, 1.10 * peak).sum())
         raw = float(data.at[day,"Close"])
         # Express the earlier reference in signal-day share/distribution units.
         scale = raw/close.iloc[i]
-        rows.append({"day":day.date().isoformat(), "close":raw, "drop":round(100*losses.iloc[i],2),
-                     "peak_day":peak_day.date().isoformat(), "reference":float(previous.iloc[i]*scale),
+        rows.append({"day":day.date().isoformat(), "close":raw, "drop":round(100*losses[window].iloc[i],2),
+                     "window_sessions":window, "drop_sessions":int(i-calendar.get_loc(peak_day)),
+                     "peak_day":peak_day.date().isoformat(), "reference":float(peak*scale),
                      "near_reference_sessions":near_reference,
                      "range":([float(prior_year.min()*scale), float(prior_year.max()*scale)]
                               if len(prior_year)==252 and prior_year.notna().all() else None)})

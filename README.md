@@ -4,6 +4,14 @@ A research scanner for listed equities in the US, UK, Germany, Poland and Israel
 
 Policy v5 separately requires evidence for financial survival, business durability and valuation upside. Documented cases need sourced reviews of customer need, competitors, technology substitution/AI, pricing power and structural decline, each with identified risks. A measurable progress checkpoint is due within 90 days and an opportunity-cost review names a benchmark and reassessment rule. The five-year resilience and 24-month funding reviews, comparable higher historical price and hard exclusions remain mandatory. A prior price is not fair value, and waiting longer cannot rescue a structurally impaired business. These are evidence requirements, not an automatic judgment that a company's moat is safe.
 
+## Daily US recovery watch
+
+The scheduled [Daily US recovery watch](.github/workflows/daily-us-recovery.yml) uses `recovery_watch.py`. It compares each completed, distribution-adjusted close with the highest close in each of the preceding 10 and 21 trading sessions. A gradual loss over about a month qualifies even if no ten-session drop meets the threshold. A simultaneous crossing keeps the short-window reference, and a continuing decline counts once. The digest shows the actual number of trading sessions from peak to trigger.
+
+A 30% decline starts the main review. Early alerts still require a stable 63-session pre-drop median at least 40% above the current price. The 15% watchlist also checks the remaining drawdown. Eligibility checks, research holds and the three-company digest limit still apply. The price trigger alone does not establish a valuation.
+
+See [current status](Current_status.md) for the latest decision and open checks.
+
 ## Run
 
 ```sh

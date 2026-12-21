@@ -514,7 +514,9 @@ def brief_company(event, technical=None):
     else:
         if event.get("drop") is not None:
             day = " " + event["day"][5:] if event.get("day") else ""
-            signals.append(f"Alert{day} {event['drop']:.1f}%.")
+            duration = event.get("drop_sessions")
+            span = f" over {duration} trading session{'s' if duration != 1 else ''}" if duration else ""
+            signals.append(f"Alert{day} {event['drop']:.1f}%{span}.")
         if technical:
             signals.append(f"{technical['signal'] or 'Historical support'} near {money(technical['level'])}.")
         if chart.get("text"):
