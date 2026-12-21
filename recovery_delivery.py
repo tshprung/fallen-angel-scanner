@@ -10,11 +10,13 @@ import os
 from pathlib import Path
 import smtplib
 import ssl
+from time import monotonic
 
 from fallen_angel_scanner import SMTP_SERVER, SMTP_PORT
 from recovery_watch import compose_digest, latest_session
 from recovery_business import business_context
-from recovery_followup import release_context
+from recovery_followup import release_context, usage_line
+from recovery_external import enrich
 from sec_filings import SecClient
 from ai_research import atomic_json
 
@@ -100,9 +102,15 @@ if __name__ == "__main__":
             sec = SecClient()
             cutoff = (now.date()-timedelta(days=120)).isoformat()
             cache = {t:v for t,v in state.get("release_notes",{}).items() if v["date"] >= cutoff}
+            web_cache = {t:v for t,v in state.get("external_reviews",{}).items() if v["checked"] >= cutoff}
+            deadline = monotonic() + 10 * 60
             session,tickers = compose_digest(directory, now, state.get("last_shown"),
                                              business_lookup=business_context,
-                                             release_lookup=lambda t,q: release_context(t,now,q,cache,sec))
+                                             release_lookup=lambda t,q: (release_context(t,now,q,cache,sec)
+                                                                         if monotonic() < deadline else {}),
+                                             external_lookup=lambda rows: enrich(rows,web_cache,now.date()),
+                                             usage_lookup=lambda: usage_line(now))
+            state["external_reviews"] = web_cache
             state["release_notes"] = cache
             queue_message(args.kind, directory, path)
             cutoff = (date.fromisoformat(session)-timedelta(days=45)).isoformat()

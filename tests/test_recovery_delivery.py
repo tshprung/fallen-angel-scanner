@@ -80,7 +80,8 @@ def test_one_daily_digest(tmp_path, early, followup, expected):
         assert "No recovery setups or watchlist leads found." in body
 
 
-def test_digest_fills_three_slots_and_rotates_leads(tmp_path):
+def test_digest_fills_three_slots_and_rotates_leads(tmp_path, monkeypatch):
+    monkeypatch.setattr("recovery_watch.DAILY_LIMIT", 3)
     (tmp_path / "early.json").write_text(json.dumps({"rows":[{"ticker":"MATCH","latest_close":10,"stable_reference":15}]}))
     (tmp_path / "followup.json").write_text('{"rows":[]}')
     (tmp_path / "coverage.json").write_text('{"date":"2026-12-04"}')
@@ -92,7 +93,8 @@ def test_digest_fills_three_slots_and_rotates_leads(tmp_path):
     assert "Filings unreviewed." in (tmp_path / "digest.html").read_text(encoding="utf-8")
 
 
-def test_decline_does_not_jump_rotation_and_watchlist_shows_context(tmp_path):
+def test_decline_does_not_jump_rotation_and_watchlist_shows_context(tmp_path, monkeypatch):
+    monkeypatch.setattr("recovery_watch.DAILY_LIMIT", 3)
     (tmp_path/"early.json").write_text('{"rows":[]}')
     (tmp_path/"followup.json").write_text('{"rows":[]}')
     (tmp_path/"coverage.json").write_text('{"date":"2026-12-14"}')

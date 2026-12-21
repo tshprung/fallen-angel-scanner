@@ -77,7 +77,8 @@ def test_low_priority_uses_both_current_operating_signals(flow,growth,day,priori
     assert watch.history_priority(event) == priority
 
 
-def test_rotation_does_not_promote_a_cash_burning_decline(tmp_path):
+def test_rotation_does_not_promote_a_cash_burning_decline(tmp_path, monkeypatch):
+    monkeypatch.setattr("recovery_watch.DAILY_LIMIT", 3)
     from email.parser import BytesParser
     from email.policy import default
     base = dict(latest_close=20.,stable_reference=25.,drop=-20.,watchlist_reason="drop under 30%",
@@ -144,7 +145,8 @@ def test_low_gets_priority_but_does_not_revive_older_episode():
     assert watch.watchlist_batch([shallow,other],"2026-12-15")[0]["ticker"]=="LOW"
 
 
-def test_final_three_only_short_digest_and_provider_failure(tmp_path):
+def test_final_three_only_short_digest_and_provider_failure(tmp_path, monkeypatch):
+    monkeypatch.setattr("recovery_watch.DAILY_LIMIT", 3)
     base = dict(latest_close=20.,stable_reference=25.,drop=-20.,watchlist_reason="drop under 30%")
     leads=[dict(base,ticker=ticker) for ticker in ("A","B","C")]
     leads.append(dict(base,ticker="LOW",price_context={"decade_percentile":2.3},negative_cash_flow=True))
@@ -203,7 +205,8 @@ def test_decade_low_survives_profile_limit_and_held_low_stays_out(monkeypatch,tm
     assert all(row["ticker"]!="HELD" for row in rows)
 
 
-def test_release_only_for_final_watchlist_never_overrides_hold(tmp_path):
+def test_release_only_for_final_watchlist_never_overrides_hold(tmp_path, monkeypatch):
+    monkeypatch.setattr("recovery_watch.DAILY_LIMIT", 3)
     base = dict(latest_close=20.,stable_reference=30.,drop=-25.,watchlist_reason="smaller drop",
                 closing_trend={"falling":True,"text":"Below falling 50-day average ($25.00)."})
     (tmp_path/"early.json").write_text('{"rows":[]}')

@@ -8,7 +8,7 @@ Policy v5 separately requires evidence for financial survival, business durabili
 
 The scheduled [Daily US recovery watch](.github/workflows/daily-us-recovery.yml) uses `recovery_watch.py`. It compares each completed, distribution-adjusted close with the highest close in each of the preceding 10 and 21 trading sessions. A gradual loss over about a month qualifies even if no ten-session drop meets the threshold. A simultaneous crossing keeps the short-window reference, and a continuing decline counts once. The digest shows the actual number of trading sessions from peak to trigger.
 
-A 30% decline starts the main review. Early alerts still require a stable 63-session pre-drop median at least 40% above the current price. The 15% watchlist also checks the remaining drawdown. Eligibility checks, research holds and the three-company digest limit still apply. The price trigger alone does not establish a valuation.
+A 30% decline starts the main review. Early alerts still require a stable 63-session pre-drop median at least 40% above the current price. The 15% watchlist also checks the remaining drawdown. Eligibility checks, research holds and the ten-company digest limit still apply. The price trigger alone does not establish a valuation.
 
 ### Business outlook in the daily digest
 
@@ -23,7 +23,17 @@ The existing filing review and watchlist release note now check four questions.
 
 Each answer is marked support, risk, mixed or unknown. The scanner checks each cited passage against an individual dated SEC document and keeps the reason, quote and source in the run's `digest.json`. A match verifies the text only. Independently check the interpretation, customer experience, competitors and current law before relying on a finding. Watchlist notes use only the opening excerpt of an earnings release.
 
-A supported lasting threat in any category or a structural setback triggers **Structural risk**. A full review can show **Possibly temporary** only when it finds a time-limited setback and support across all four checks. Other combinations stay **Duration unknown**. An existing research hold takes precedence. The checks run after shortlisting, within the existing request and spending limits.
+A supported lasting threat in any category or a structural setback triggers **Structural risk**. A full review can show **Possibly temporary** only when it finds a time-limited setback and support across all four checks. Other combinations stay **Duration unknown**. An existing research hold takes precedence. The checks run after shortlisting, under the shared spending limit.
+
+### Customer, competitive and regulatory research
+
+The scheduled US digest can include up to 10 eligible companies. The original filters, issuer research holds and watchlist ranking still apply. The limit is a ceiling. A candidate may have financial data, a filing review, a short release note, a web review or a combination. Held companies retain their warnings.
+
+The top two eligible uncached names per run get fresh searches through the OpenAI Responses API. Each request can use up to three hosted actions. The scanner asks for dated user feedback or independent surveys, a comparison with a named rival, and an official regulator or court source. It checks returned URLs against the API source metadata and an approved domain list, excludes the known issuer domain, and marks missing categories. Individual experiences are anecdotal. Check the linked pages to confirm dates, interpretation and whether rules are binding. A web warning challenges a possible recovery and cannot clear an existing hold. This is a rotating review of selected companies, not continuous legal monitoring.
+
+The digest and run artifact show the date checked. Results can be reused for six subsequent calendar days for the same issuer. The scanner will retry after expiration when the name reaches an available slot. It identifies pending checks and failures. Only public company identifiers go into web requests.
+
+The daily US job uses [shared limits](recovery_limits.py) for filing, release and web research. Its monthly allowance remains $3. The ledger records millionths of a US dollar and reserves funds before calling the API. The new metered breakdown starts with this change. Uncertain failures retain the reservation. The email reports scanner ledger estimates, including reserves, rather than account-level billing. At [published rates](https://developers.openai.com/api/docs/pricing/), 2 names × 3 searches × 21 sessions would cost $1.26 in search fees before tokens. Budget and time limits may defer work. No extra API key is required.
 
 For documented recovery cases, replace the former `customer_need` entry with a sourced `customer_need_5y` assessment. Add `partner_bypass` and `regulatory_direction` alongside the existing reviews. Each needs a finding, identified risks, dated sources and the existing review status. Model-generated notes cannot clear this requirement.
 
@@ -62,7 +72,7 @@ See the [historical validation plan](BACKTEST_PLAN.md) for how to test the scann
 
 `recovery_cases.json` initially contains no issuer claims. [RECOVERY_CASES.md](RECOVERY_CASES.md) defines how reviewed research is recorded; it is not automatically filled with invented forecasts. US SEC metadata checks are live, but reading and reconciling source contents still requires research. Non-US listings can remain research watches while their local sources are unresolved; they cannot become documented cases through absent SEC coverage.
 
-The daily job includes an optional [OpenAI research pilot](OPENAI_RESEARCH_GUIDE.md): add the repository secret `OPENAI_API_KEY` to research up to three companies per UTC day and receive a compact email with at most ten companies total. Missing keys and failures are visible. AI briefs remain research leads; they cannot clear holds, change admissions or enter the paper portfolio. Usage is bounded by calls/tokens/tools, not a guaranteed dollar cap. Research and token usage are saved in the public repository; credentials are never included.
+The separate scanner entry point includes an optional [OpenAI research pilot](OPENAI_RESEARCH_GUIDE.md): add the repository secret `OPENAI_API_KEY` to research up to three companies per UTC day and receive a compact email with at most ten companies total. Missing keys and failures are visible. AI briefs remain research leads; they cannot clear holds, change admissions or enter the paper portfolio. Usage is bounded by calls/tokens/tools, not a guaranteed dollar cap. Research and token usage are saved in the public repository; credentials are never included.
 
 Each run produces `recovery_review.md` with the specific missing evidence and configured upside requirements for selected watches. Email subjects report documented cases and research watches separately. `research_report.json` preserves both ticker lists and case details. New paper observations store the research-case status and fingerprint as they were at selection; earlier observations remain unchanged. Policy v3 lowers the recovery/bull threshold from +100% to +50%; it retains the +20% base threshold and all financial, filing and sourcing requirements. This creates a new financial-policy fingerprint and must not be pooled with older cohorts as if selection rules were unchanged.
 

@@ -438,13 +438,13 @@ def test_close_trend_needs_completed_history():
     assert recovery_prices.closing_trend(close.drop(close.index[-2]),close.index) == {}
     assert "52-week" not in recovery_prices.closing_trend(close.iloc[-70:],close.index)["text"]
 
-def test_monthly_reservation_and_three_daily_issuers():
-    ledger={"months":{"2026-11":2_900_000},"days":{}}
+def test_monthly_reservation_and_daily_issuers():
+    ledger={"months":{"2026-11":research.LIMIT - 100_000},"days":{}}
     research.reserve(ledger,"2026-11","2026-11-23","ABC",100_000)
     with pytest.raises(SourceUnavailable): research.reserve(ledger,"2026-11","2026-11-23","ABC",1)
-    for s in ("A","B","C"): research.reserve(ledger,"2026-12","2026-12-01",s,50)
-    with pytest.raises(SourceUnavailable): research.reserve(ledger,"2026-12","2026-12-01","D",50)
-    research.reserve(ledger,"2026-12","2026-12-01","C",50)
+    for i in range(watch.DAILY_LIMIT): research.reserve(ledger,"2026-12","2026-12-01",str(i),50)
+    with pytest.raises(SourceUnavailable): research.reserve(ledger,"2026-12","2026-12-01","EXTRA",50)
+    research.reserve(ledger,"2026-12","2026-12-01","0",50)
 
 
 @pytest.mark.parametrize("complete",[True,False])

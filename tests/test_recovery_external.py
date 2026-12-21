@@ -1,0 +1,168 @@
+from datetime import date, datetime, timedelta, timezone
+from email import policy
+from email.parser import BytesParser
+import json
+
+import pytest
+import requests
+
+import recovery_external as web
+import recovery_followup as research
+import recovery_watch as watch
+from recovery_limits import DAILY_LIMIT, MONTHLY_LIMIT, WEB_LIMIT
+from sec_filings import SourceUnavailable
+
+TODAY = date(2026, 12, 21)
+URLS = ["https://www.g2.com/products/fixture/reviews",
+        "https://www.reuters.com/markets/fixture",
+        "https://www.ftc.gov/news-events/fixture"]
+LINES = ["customers | 2026-11-02 | mixed | Users praise speed but report billing delays. | ",
+         "competition | 2026-11-20 | risk | Rival <X> launched a lower priced alternative. | ",
+         "regulation | 2026-12-01 | risk | US FTC proposed new compliance requirements. | "]
+
+
+def response():
+    text = "\n".join(line+url for line, url in zip(LINES, URLS))
+    return {"status": "completed", "usage": {"input_tokens": 2000, "output_tokens": 300},
+            "output": [{"type": "web_search_call", "status": "completed",
+                        "action": {"type": "search", "sources": [{"url": url} for url in URLS]}},
+                       {"type": "message", "content": [{"type": "output_text", "text": text}]}]}
+
+
+def test_only_dated_sources_with_matching_category_are_kept():
+    data = response()
+    findings = web.parse_findings(data, TODAY, None)
+    assert list(findings) == list(web.LABELS)
+    assert "competition" not in web.parse_findings(data, TODAY, "https://reuters.com")
+    assert not web.parse_findings(data, date(2025, 1, 1), None)
+    assert not web.parse_findings(data, date(2028, 1, 1), None)
+    part = data["output"][-1]["content"][0]
+    part["text"] = part["text"].replace(URLS[0], URLS[0]+"-fake").replace(URLS[2], URLS[1])
+    assert list(web.parse_findings(data, TODAY, None)) == ["competition"]
+    data["output"][0]["action"]["sources"] = []
+    assert not web.parse_findings(data, TODAY, None)
+    part["annotations"] = [{"type": "url_citation", "start_index": 60, "url": URLS[0]}]
+    assert list(web.parse_findings(data, TODAY, None)) == ["customers"]
+    data["output"].pop(0)
+    assert not web.parse_findings(data, TODAY, None)
+
+
+@pytest.mark.parametrize("url", [
+    "https://agency.gov.example.org/doc", "https://evil.gov@other.com/a",
+    "http://ftc.gov/a", "https://www.sec.gov/Archives/edgar/data/123/filing",
+    "https://ftc.gov/", "https://www.reuters.com/agency.gov/a", "javascript:alert(1)",
+])
+def test_direct_regulator_links_only(url):
+    assert not web.accepted_host("regulation", url, None)
+
+
+def test_ten_issuers_rotating_cache_and_visible_citations(tmp_path):
+    for stage in ("early", "followup"):
+        (tmp_path/(stage+".json")).write_text('{"rows":[]}')
+    (tmp_path/"coverage.json").write_text('{"date":"2026-12-18","requested":1567}')
+    leads = [dict(ticker=f"T{i}", name=f"Firm {i}", latest_close=60., stable_reference=100.,
+                  watchlist_reason="moderate fall") for i in range(13)]
+    (tmp_path/"watchlist.json").write_text(json.dumps(leads))
+    cache, calls, filings = {}, [], []
+
+    def lookup(event, today):
+        calls.append(event["ticker"])
+        return web.parse_findings(response(), today, None)
+
+    def run(day):
+        return watch.compose_digest(tmp_path, datetime(2026,12,21,tzinfo=timezone.utc),
+            release_lookup=lambda t,q: filings.append(t),
+            external_lookup=lambda rows: web.enrich(rows,cache,day,lookup),
+            usage_lookup=lambda: "Scanner budget sample.")[1]
+
+    assert DAILY_LIMIT == watch.DAILY_LIMIT == research.DAILY_LIMIT == 10
+    assert run(TODAY) == filings == [f"T{i}" for i in range(10)]
+    assert calls == filings[:WEB_LIMIT]
+    msg = BytesParser(policy=policy.default).parsebytes((tmp_path/"digest.eml").read_bytes())
+    for mime in ("plain", "html"):
+        body = msg.get_body((mime,)).get_content()
+        assert "Check external risk" in body and "Scanner budget sample" in body
+        assert all(url in body for url in URLS)
+    assert "&lt;X&gt;" in (tmp_path/"digest.html").read_text(encoding="utf-8")
+    assert len(json.loads((tmp_path/"digest.json").read_text(encoding="utf-8"))["rows"]) == 10
+    run(TODAY + timedelta(days=1))
+    assert calls == filings[:min(2 * WEB_LIMIT, 10)]
+    assert cache["T0"]["checked"] == TODAY.isoformat()
+
+
+def test_expiry_holds_failures_and_no_clearance():
+    cache = {"A": dict(checked="2026-12-14", findings={"customers": {}})}
+    rows = {"H": dict(status="Research hold"), "B": dict(release_context={"warning":"Review"}),
+            "A": dict(ticker="A"), "C": dict(ticker="C")}
+    calls = []
+
+    def fail(row, day):
+        calls.append(row["ticker"])
+        raise SourceUnavailable("Budget reached")
+
+    web.enrich(rows, cache, TODAY, fail)
+    assert set(calls) == {"A", "C"}
+    assert "outside" not in rows["H"] and "outside" not in rows["B"]
+    assert "budget limited" in web.outside_html(rows["A"])
+    assert "findings" not in rows["A"]["outside"]
+    assert "Research hold" in watch.brief_company(dict(ticker="X", status="Research hold",
+        outside=dict(checked="2026-12-21", findings=web.parse_findings(response(),TODAY,None))))
+
+
+class Wallet:
+    def __init__(self):
+        self.ledger = {"months": {}, "days": {}}
+
+    def change(self, operation):
+        operation(self.ledger)
+
+    def read(self):
+        return None, self.ledger
+
+
+def test_search_reserves_reconciles_and_prevents_rebilling(monkeypatch):
+    wallet = Wallet()
+    calls = []
+    monkeypatch.setattr(web, "Wallet", lambda: wallet)
+    monkeypatch.setattr(research, "Wallet", lambda: wallet)
+    monkeypatch.setenv("OPENAI_API_KEY", "fake")
+    now = datetime.now(timezone.utc)
+    month = now.strftime("%Y-%m")
+
+    class Stub:
+        def raise_for_status(self): pass
+        def json(self): return response()
+
+    def post(url, **kwargs):
+        calls.append(url)
+        assert wallet.ledger["months"][month] == web.RESERVE
+        payload = kwargs["json"]
+        assert payload["max_tool_calls"] == 3 and payload["tool_choice"] == "required"
+        assert payload["include"] == ["web_search_call.action.sources"]
+        assert "PRIVATE" not in str(payload)
+        return Stub()
+
+    monkeypatch.setattr(research.requests, "post", post)
+    row = dict(ticker="TEST", name="Example", business_summary="PRIVATE")
+    assert len(web.search(row, TODAY)) == 3
+    assert wallet.ledger["months"][month] == 12850
+    assert wallet.ledger["metered"][month]["web"] == 12850
+    assert "$0.013" in research.usage_line(now)
+    with pytest.raises(SourceUnavailable):
+        web.search(row, TODAY)
+    wallet.ledger["months"][month] = MONTHLY_LIMIT - web.RESERVE + 1
+    with pytest.raises(SourceUnavailable):
+        web.search(dict(ticker="OTHER"), TODAY)
+    assert len(calls) == 1
+
+
+def test_timeout_retains_reservation(monkeypatch):
+    wallet = Wallet()
+    monkeypatch.setattr(web, "Wallet", lambda: wallet)
+    monkeypatch.setenv("OPENAI_API_KEY", "fake")
+    def timeout(*args, **kwargs):
+        raise requests.Timeout
+    monkeypatch.setattr(research.requests, "post", timeout)
+    with pytest.raises(requests.Timeout):
+        web.search({"ticker":"TEST"}, TODAY)
+    assert sum(wallet.ledger["months"].values()) == web.RESERVE

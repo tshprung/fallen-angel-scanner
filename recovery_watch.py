@@ -27,7 +27,8 @@ from review_holds import load_review_holds
 from tickers_config import get_min_market_cap_usd
 from paper_sessions import next_paper_session
 
-DAILY_LIMIT = 3
+from recovery_limits import DAILY_LIMIT
+from recovery_external import outside_html
 WATCHLIST_DROP = .15
 
 def latest_session(now):
@@ -166,6 +167,7 @@ def scan(directory, cache, state, now, profile=fetch_profile):
             if isinstance(first_trade, (int, float)) and 0 < first_trade <= now.timestamp():
                 event["first_trade_year"] = datetime.fromtimestamp(first_trade, NY).year
             event.update(ticker=ticker, name=info.get("shortName") or ticker, key=key, cap=info["marketCap"],
+                         issuer_website=info.get("website"),
                          sector=info["sector"], peer=comparable, peer_move=peer_move, hold=research_hold(info,known.get(ticker)),
                          latest_close=float(bars.Close.iloc[-1]), latest_day=end.isoformat(),
                          financial_snapshot=financial_snapshot(info), profile_day=end.isoformat())
@@ -448,6 +450,7 @@ def brief_company(event, technical=None):
     held = event.get("hold") or event.get("status") == "Research hold"
     limited = event.get("watchlist_reason") or event.get("support_alert")
     review = event.get("durability") or note.get("durability")
+    external_risk = any(v.get("signal") == "risk" for v in (event.get("outside") or {}).get("findings", {}).values())
     if held or note.get("warning"):
         review = None
         verdict = "🔴 Research hold"
@@ -455,6 +458,8 @@ def brief_company(event, technical=None):
         verdict = "🔴 Structural risk"
     elif event.get("negative_cash_flow") or (event.get("price_context") or {}).get("declining"):
         verdict = "🔴 Elevated risk"
+    elif external_risk:
+        verdict = "🔴 Check external risk"
     elif price and reference and reference < price * 1.4:
         verdict = "🟡 Below 40% at old median"
     elif chart.get("falling"):
@@ -554,7 +559,9 @@ def brief_company(event, technical=None):
         if setback.get("reason"):
             label = "Possible short-term setback" if setback["status"] == "temporary" else "Persistent setback"
             detail.insert(0, label + " — " + setback["reason"])
-        heading_text = "Business outlook · " + review["outlook"] + "."
+        heading_text = "Issuer evidence · " + review["outlook"] + "."
+        if external_risk and review["outlook"] == "Possibly temporary":
+            heading_text = "External risk challenges the temporary setback explanation."
         durability_html = ("<p><b>" + escape(heading_text) + "</b><br>"
                            + "<br>".join(escape(line) for line in detail) + "</p>")
     elif not held and not note.get("warning"):
@@ -570,10 +577,11 @@ def brief_company(event, technical=None):
     title += ("<br>" + escape(pricing) if pricing else "") + "</p>"
     bullets = "".join("<li>"+escape(line)+"</li>" for line in lines)
     footer = "<small>" + " · ".join(links) + "</small>" if links else ""
-    return title + '<ul style="padding-left:22px;margin:4px 0">' + bullets + "</ul>" + durability_html + footer
+    return title + '<ul style="padding-left:22px;margin:4px 0">' + bullets + "</ul>" + durability_html + footer + outside_html(event)
 
 
-def compose_digest(directory, now, last_shown=None, business_lookup=None, release_lookup=None):
+def compose_digest(directory, now, last_shown=None, business_lookup=None, release_lookup=None, external_lookup=None,
+                   usage_lookup=None):
     companies = {}
     for stage in ("early", "followup"):
         report = json.loads((directory / (stage + ".json")).read_text(encoding="utf-8"))
@@ -622,7 +630,16 @@ def compose_digest(directory, now, last_shown=None, business_lookup=None, releas
                 and not (event.get("hold") or event.get("status") or event.get("business_summary"))):
             quarter = (event.get("business_context") or {}).get("quarter")
             event["release_context"] = optional(lambda: release_lookup(ticker, quarter)) or {}
+    if external_lookup and companies:
+        external_lookup(companies)
+        checked = sum(bool((e.get("outside") or {}).get("checked")) for e in companies.values())
+        parts.append(f"<p>External checks available for {checked} of {count}. "
+                     "AI summaries link to dated sources. Individual reviews are anecdotal.</p>")
+    for ticker, event in companies.items():
         parts.append(brief_company(event, support.get(ticker)))
+    if usage_lookup:
+        usage = optional(usage_lookup) or "Scanner budget unavailable."
+        parts.append("<p><small>" + escape(usage) + "</small></p>")
     run_id = os.getenv("GITHUB_RUN_ID", "")
     if run_id.isdigit():
         parts.append(f'<p><a href="https://github.com/tshprung/fallen-angel-scanner/actions/runs/{run_id}">Full research and sources</a></p>')
@@ -637,7 +654,10 @@ def write_report(directory, kind, subject, parts, rows, now):
     from lxml import html
     plain = body.replace("<br>","\n").replace("</p>","</p>\n").replace("</h2>","</h2>\n")
     plain = plain.replace("<li>","<li>• ").replace("</li>","</li>\n").replace("</small>","</small>\n\n")
-    msg.set_content(html.fromstring(plain).text_content())
+    plain_tree = html.fromstring(plain)
+    for anchor in plain_tree.xpath("//a[@href]"):
+        anchor.tail = " (" + anchor.get("href") + ")" + (anchor.tail or "")
+    msg.set_content(plain_tree.text_content())
     msg.add_alternative(body,subtype="html")
     (directory/(kind+".eml")).write_bytes(msg.as_bytes())
     (directory/(kind+".html")).write_text(body,encoding="utf-8")
