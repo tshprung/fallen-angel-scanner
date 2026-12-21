@@ -14,6 +14,7 @@ import pandas as pd
 import requests
 import yfinance as yf
 
+from recovery_durability import review_lines
 from recovery_business import BROAD_INDUSTRIES, optional, quarter_end
 from ai_research import atomic_json
 from fallen_angel_scanner import (debt_filter_applies, is_biotechnology_company, is_tradeable_equity,
@@ -446,8 +447,12 @@ def brief_company(event, technical=None):
     chart = event.get("closing_trend") or {}
     held = event.get("hold") or event.get("status") == "Research hold"
     limited = event.get("watchlist_reason") or event.get("support_alert")
+    review = event.get("durability") or note.get("durability")
     if held or note.get("warning"):
+        review = None
         verdict = "🔴 Research hold"
+    elif review and review["outlook"] == "Structural risk":
+        verdict = "🔴 Structural risk"
     elif event.get("negative_cash_flow") or (event.get("price_context") or {}).get("declining"):
         verdict = "🔴 Elevated risk"
     elif price and reference and reference < price * 1.4:
@@ -478,7 +483,7 @@ def brief_company(event, technical=None):
     elif note.get("warning"):
         lines.append(note["warning"])
     elif summary:
-        lines.append(summary["business_change"] + " " + summary["issue_outlook"])
+        lines.append(summary["business_change"] if review else summary["business_change"] + " " + summary["issue_outlook"])
     elif note.get("change"):
         lines.append(note["change"])
     elif not limited:
@@ -536,10 +541,28 @@ def brief_company(event, technical=None):
         lines.append(" ".join(signals))
 
     sources = [note.get("source"), note.get("notice")] if limited else event.get("sources",[])[:2]
+    durability_html = ""
+    if review:
+        sources = list(sources)
+        for finding in review["checks"].values():
+            pair = finding.get("source")
+            if pair and not any(existing and existing[1] == pair[1] for existing in sources):
+                sources.append(pair)
+        # A time-limited issue may coexist with a longer-term competitive threat.
+        setback = review["checks"]["setback"]
+        detail = review_lines(review)
+        if setback.get("reason"):
+            label = "Possible short-term setback" if setback["status"] == "temporary" else "Persistent setback"
+            detail.insert(0, label + " — " + setback["reason"])
+        heading_text = "Business outlook · " + review["outlook"] + "."
+        durability_html = ("<p><b>" + escape(heading_text) + "</b><br>"
+                           + "<br>".join(escape(line) for line in detail) + "</p>")
+    elif not held and not note.get("warning"):
+        durability_html = "<p>Business durability unverified.</p>"
     links = [f'<a href="{escape(pair[1],quote=True)}">{escape(pair[0])}</a>' for pair in sources
              if pair and pair[1].startswith("https://www.sec.gov/Archives/edgar/data/")]
     if limited:
-        links.insert(0, "AI release excerpt only." if note.get("change") else "Filings unreviewed.")
+        links.insert(0, "AI release excerpt only." if note.get("change") or review else "Filings unreviewed.")
     elif summary:
         links.insert(0, "AI review · case unverified.")
     icon, assessment = verdict.split(" ", 1)
@@ -547,7 +570,7 @@ def brief_company(event, technical=None):
     title += ("<br>" + escape(pricing) if pricing else "") + "</p>"
     bullets = "".join("<li>"+escape(line)+"</li>" for line in lines)
     footer = "<small>" + " · ".join(links) + "</small>" if links else ""
-    return title + '<ul style="padding-left:22px;margin:4px 0">' + bullets + "</ul>" + footer
+    return title + '<ul style="padding-left:22px;margin:4px 0">' + bullets + "</ul>" + durability_html + footer
 
 
 def compose_digest(directory, now, last_shown=None, business_lookup=None, release_lookup=None):

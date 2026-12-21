@@ -11,11 +11,11 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from scanner_currency import finite
+from recovery_durability import TOPICS
 
 RISK_TOPICS = ("liquidity_and_maturities_24m", "covenants", "going_concern",
                "listing_and_corporate_actions", "dilution", "resilience_5y")
-BUSINESS_TOPICS = ("customer_need", "competitive_position", "technology_relevance",
-                   "pricing_power_and_unit_economics", "structural_decline")
+BUSINESS_TOPICS = (*TOPICS, "competitive_position", "pricing_power_and_unit_economics", "structural_decline")
 DOCUMENTED_STATUSES = {"DOCUMENTED_6M_CASE", "DOCUMENTED_12M_CASE", "DOCUMENTED_24M_CASE"}
 
 
@@ -70,7 +70,7 @@ def assess_recovery_case(stock, record=None, policy=None, now=None):
     if target_days is not None and target_days > 365:
         minimum_upside = policy["minimum_24m_upside_pct"]
     horizon = 183 if target_days is not None and 0 < target_days <= 183 else 365 if target_days is None or target_days <= 365 else 730
-    result = {"version": 4, "status": "RESEARCH_WATCH", "checked_at": today.isoformat(),
+    result = {"version": 5, "status": "RESEARCH_WATCH", "checked_at": today.isoformat(),
               "minimum_recovery_upside_pct": minimum_upside,
               "horizon_days": horizon, "target_days_remaining": target_days,
               "maximum_recovery_days": policy["maximum_recovery_days"],
@@ -116,7 +116,7 @@ def assess_recovery_case(stock, record=None, policy=None, now=None):
             for days, upside in ((183, policy["minimum_bull_upside_pct"]), (365, policy["minimum_bull_upside_pct"]), (730, policy["minimum_24m_upside_pct"]))}
     if not record:
         missing += ["A sourced cause of the recent decline", "A measurable recovery catalyst and invalidation condition within the case horizon (at most 24 months)",
-                    "Sourced customer need, competitive position, technology relevance, pricing power and structural-decline reviews",
+                    "Sourced reviews of five-year demand, technology, partner bypass, regulation, competition, pricing and structural decline",
                     "A dated progress checkpoint within 90 days and an opportunity-cost reassessment rule",
                     "Current filing-content reviews of liquidity, debt, covenants, going concern, listing status, dilution and five-year resilience",
                     "A sourced higher historical price with split and business-comparability review",

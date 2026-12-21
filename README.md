@@ -2,13 +2,30 @@
 
 A research scanner for listed equities in the US, UK, Germany, Poland and Israel. Its goal is to find companies whose shares fell recently, whose finances and competitive position can withstand the setback, and whose sourced recovery case could support at least +50% within one year or +100% within two years. A +50% six-month case qualifies too. Research watches are explicitly distinguished from documented conditional cases with 6/12/24-month horizons. It does not predict returns or guarantee survival or continued listing.
 
-Policy v5 separately requires evidence for financial survival, business durability and valuation upside. Documented cases need sourced reviews of customer need, competitors, technology substitution/AI, pricing power and structural decline, each with identified risks. A measurable progress checkpoint is due within 90 days and an opportunity-cost review names a benchmark and reassessment rule. The five-year resilience and 24-month funding reviews, comparable higher historical price and hard exclusions remain mandatory. A prior price is not fair value, and waiting longer cannot rescue a structurally impaired business. These are evidence requirements, not an automatic judgment that a company's moat is safe.
+Policy v5 separately requires evidence for financial survival, business durability and valuation upside. Documented cases need sourced reviews of five-year customer demand, competitors, technology substitution, partner bypass, regulatory direction, pricing power and structural decline, each with identified risks. A measurable progress checkpoint is due within 90 days and an opportunity-cost review names a benchmark and reassessment rule. The five-year resilience and 24-month funding reviews, comparable higher historical price and hard exclusions remain mandatory. A prior price is not fair value, and waiting longer cannot rescue a structurally impaired business. These are evidence requirements, not an automatic judgment that a company's moat is safe.
 
 ## Daily US recovery watch
 
 The scheduled [Daily US recovery watch](.github/workflows/daily-us-recovery.yml) uses `recovery_watch.py`. It compares each completed, distribution-adjusted close with the highest close in each of the preceding 10 and 21 trading sessions. A gradual loss over about a month qualifies even if no ten-session drop meets the threshold. A simultaneous crossing keeps the short-window reference, and a continuing decline counts once. The digest shows the actual number of trading sessions from peak to trigger.
 
 A 30% decline starts the main review. Early alerts still require a stable 63-session pre-drop median at least 40% above the current price. The 15% watchlist also checks the remaining drawdown. Eligibility checks, research holds and the three-company digest limit still apply. The price trigger alone does not establish a valuation.
+
+### Business outlook in the daily digest
+
+The existing filing review and watchlist release note now check four questions.
+
+| Field in `business_reviews` | Question |
+| --- | --- |
+| `customer_need_5y` | What evidence suggests customers will still need this company's product in five years? |
+| `technology_relevance` | Could a new technology replace the product or remove its advantage? |
+| `partner_bypass` | Could a supplier or partner reach customers directly and cut the company out? |
+| `regulatory_direction` | Which rules help or hurt market access, costs or supply, and where? |
+
+Each answer is marked support, risk, mixed or unknown. The scanner checks each cited passage against an individual dated SEC document and keeps the reason, quote and source in the run's `digest.json`. A match verifies the text only. Independently check the interpretation, customer experience, competitors and current law before relying on a finding. Watchlist notes use only the opening excerpt of an earnings release.
+
+A supported lasting threat in any category or a structural setback triggers **Structural risk**. A full review can show **Possibly temporary** only when it finds a time-limited setback and support across all four checks. Other combinations stay **Duration unknown**. An existing research hold takes precedence. The checks run after shortlisting, within the existing request and spending limits.
+
+For documented recovery cases, replace the former `customer_need` entry with a sourced `customer_need_5y` assessment. Add `partner_bypass` and `regulatory_direction` alongside the existing reviews. Each needs a finding, identified risks, dated sources and the existing review status. Model-generated notes cannot clear this requirement.
 
 See [current status](Current_status.md) for the latest decision and open checks.
 
