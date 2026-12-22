@@ -120,7 +120,9 @@ def test_dated_review_flows_to_both_email_formats_and_artifact(tmp_path, monkeyp
     for subtype in ("plain", "html"):
         body = message.get_body((subtype,)).get_content()
         assert "Structural risk" in body and DIRECT in body and "Check margins." in body
-        assert all(label in body for label in TOPICS.values())
+        assert "Skip" in body and "Five-year demand" not in body
+    details = (tmp_path/"research.html").read_text(encoding="utf-8")
+    assert all(label in details for label in TOPICS.values())
     assert URL+"deal.htm" in message.get_body(("html",)).get_content()
     output = json.loads((tmp_path/"digest.json").read_text(encoding="utf-8"))
     item = output["rows"][0]["durability"]["checks"]["partner_bypass"]
@@ -139,7 +141,7 @@ def test_live_request_schema_requires_every_check(monkeypatch, model, fields):
     def inspect(url, **kwargs):
         schema = kwargs["json"]["text"]["format"]["schema"]
         assert "durability" in schema["required"]
-        assert set(schema["properties"]["durability"]["required"]) == set(FACTS)
+        assert set(schema["properties"]["durability"]["required"]) == set(FACTS) | {"recovery_driver"}
         assert kwargs["json"]["max_output_tokens"] == research.MAX_OUTPUT
         assert research.GUIDE in kwargs["json"]["instructions"]
         raise Stop

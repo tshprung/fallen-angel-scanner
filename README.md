@@ -6,13 +6,19 @@ Policy v5 separately requires evidence for financial survival, business durabili
 
 ## Daily US recovery watch
 
-The scheduled [Daily US recovery watch](.github/workflows/daily-us-recovery.yml) uses `recovery_watch.py`. It compares each completed, distribution-adjusted close with the highest close in each of the preceding 10 and 21 trading sessions. A gradual loss over about a month qualifies even if no ten-session drop meets the threshold. A simultaneous crossing keeps the short-window reference, and a continuing decline counts once. The digest shows the actual number of trading sessions from peak to trigger.
+The scheduled [Daily US recovery watch](.github/workflows/daily-us-recovery.yml) uses `recovery_watch.py`. It compares each completed, distribution-adjusted close with the highest close in each of the preceding 10 and 21 trading sessions. A gradual loss over about a month qualifies even if no ten-session drop meets the threshold. A simultaneous crossing keeps the short-window reference, and a continuing decline counts once. The detailed report shows the actual number of trading sessions from peak to trigger.
 
 A 30% decline starts the main review. Early alerts still require a stable 63-session pre-drop median at least 40% above the current price. The 15% watchlist also checks the remaining drawdown. Eligibility checks, research holds and the ten-company digest limit still apply. The price trigger alone does not establish a valuation.
 
 ### Business outlook in the daily digest
 
-The existing filing review and watchlist release note now check four questions.
+The email gives each company one paragraph. It separates reported business changes from the unverified reason for a share price move. The detailed calculations, source links and risk checks stay in `research.html` and `digest.json` in the run artifacts. The percentage beside the price measures the distance to the recent stable median. It is not a forecast.
+
+The scanner counts how often adjusted closing prices were at least 40% above the latest completed close in five years. Half or more of sessions strengthens the historical case, while fewer than one in five suggests a rare high. A full benchmark calendar with no missing closes is required. The scanner also flags erosion if three or more of the four annual median comparisons fell and the latest median is at least 20% below the higher of the first two years. These are unvalidated research preferences. They do not measure recovery odds.
+
+The scanner ranks historical evidence before research. It reorders finalists using issuer evidence, then incorporates outside warnings. A documented business change already underway needs a matching issuer passage. A generic checkpoint earns no credit. **Interesting** requires that change, a recurring higher range, at least 40% to the stable median, positive operating margin and operating cash flow, a financing breakdown and no current downtrend flag. **Possible** is a weaker case with a documented change. **Wait** includes incomplete evidence and holds. **Skip** flags poor historical fit or serious concerns. These labels prioritize research only. A newer earnings release may explain a hold and cannot clear it.
+
+The existing filing review and watchlist release note check four long-term questions alongside the setback and recovery evidence.
 
 | Field in `business_reviews` | Question |
 | --- | --- |
@@ -31,7 +37,7 @@ The scheduled US digest can include up to 10 eligible companies. The original fi
 
 The top two eligible uncached names per run get fresh searches through the OpenAI Responses API. Each request can use up to three hosted actions. The scanner asks for dated user feedback or independent surveys, a comparison with a named rival, and an official regulator or court source. It checks returned URLs against the API source metadata and an approved domain list, excludes the known issuer domain, and marks missing categories. Individual experiences are anecdotal. Check the linked pages to confirm dates, interpretation and whether rules are binding. A web warning challenges a possible recovery and cannot clear an existing hold. This is a rotating review of selected companies, not continuous legal monitoring.
 
-The digest and run artifact show the date checked. Results can be reused for six subsequent calendar days for the same issuer. The scanner will retry after expiration when the name reaches an available slot. It identifies pending checks and failures. Only public company identifiers go into web requests.
+The run artifact shows the date checked. Results can be reused for six subsequent calendar days for the same issuer. The scanner will retry after expiration when the name reaches an available slot. It identifies pending checks and failures. Only public company identifiers go into web requests.
 
 The daily US job uses [shared limits](recovery_limits.py) for filing, release and web research. Its monthly allowance remains $3. The ledger records millionths of a US dollar and reserves funds before calling the API. The new metered breakdown starts with this change. Uncertain failures retain the reservation. The email reports scanner ledger estimates, including reserves, rather than account-level billing. At [published rates](https://developers.openai.com/api/docs/pricing/), 2 names × 3 searches × 21 sessions would cost $1.26 in search fees before tokens. Budget and time limits may defer work. No extra API key is required.
 

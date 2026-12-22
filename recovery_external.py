@@ -44,7 +44,9 @@ Use up to three searches. Seek evidence for AND against recovery. No price targe
 Return one plain line per topic, no heading or table. Format exactly:
 topic | YYYY-MM-DD | risk/mixed/support | short finding and why it matters | exact HTTPS source URL
 Use the actual publication date. Attach an inline citation to each line. If unavailable, omit that line.
-Use at most 25 words per finding. Never invent dates, sources or survey results. No issuer statements,
+Use at most 16 words per finding. Use everyday language for a reader who does not follow markets.
+Avoid acronyms and generic risks. Explain what changes for the business.
+Never invent dates, sources or survey results. No issuer statements,
 press releases, sponsored articles, investor blogs or SEC filings. No personal names or customer details.
 customers: actual recent product users or independent satisfaction surveys. Label isolated experiences
 as anecdotal. Look for issues affecting renewals, retention or pricing. Prefer G2, Trustpilot, app stores,

@@ -162,6 +162,22 @@ def recovery_context(adjusted, calendar, peak_day, baseline):
         return bool(len(series) and (np.isfinite(series) & (series > 0)).all())
 
     context = {}
+    # Use a full exchange calendar, including ordinary down days and distributions.
+    # A missing year (or session) must never look like a short-lived high.
+    boundaries = [end - pd.DateOffset(years=i) for i in range(5, -1, -1)]
+    five = prices.loc[prices.index > boundaries[0]]
+    if calendar[0] <= boundaries[0] and complete(five):
+        periods = [five.loc[(five.index > a) & (five.index <= b)]
+                   for a, b in zip(boundaries, boundaries[1:])]
+        if all(len(year) >= 240 for year in periods):
+            medians = [float(year.median()) for year in periods]
+            declines = sum(b < a for a, b in zip(medians, medians[1:]))
+            context.update(
+                five_year_medians=medians,
+                above_goal_days=int((five >= five.iloc[-1] * 1.4).sum()),
+                five_year_days=len(five),
+                eroding=declines >= 3 and medians[-1] <= .8 * max(medians[:2]),
+            )
     # Exclude the 63 sessions that formed the baseline from all trend comparisons.
     before = prices.loc[:peak].iloc[:-63]
     prior = before.iloc[-3*252:]

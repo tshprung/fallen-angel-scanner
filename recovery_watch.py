@@ -29,6 +29,7 @@ from paper_sessions import next_paper_session
 
 from recovery_limits import DAILY_LIMIT
 from recovery_external import outside_html
+from recovery_digest import story, story_priority, history_band
 WATCHLIST_DROP = .15
 
 def latest_session(now):
@@ -308,7 +309,7 @@ def ranked(events):
         sessions = e.get("near_reference_sessions")
         history = e.get("long_history") or {}
         repeated = history.get("years_with_three", 0) >= 2
-        return (not e.get("hold"), meets_goal, history_priority(e), e["day"], repeated, history.get("years_with_three", 0),
+        return (not e.get("hold"), meets_goal, history_priority(e), history_band(e), e["day"], repeated, history.get("years_with_three", 0),
                 sessions if sessions is not None else -1,
                 e["cap"], e["ticker"])
     return sorted(latest.values(), key=priority, reverse=True)
@@ -346,7 +347,7 @@ def history_priority(event):
     context = event.get("price_context") or {}
     # Keep these leads available for review without rewarding a low that
     # coincides with both contracting sales and negative operating cash flow.
-    if context.get("declining") or (event.get("negative_cash_flow") and event.get("falling_sales")):
+    if context.get("declining") or context.get("eroding") or (event.get("negative_cash_flow") and event.get("falling_sales")):
         return -1
     if (event.get("stable_reference") and not context.get("elevated")
             and context.get("decade_percentile", 100) <= 15):
@@ -359,7 +360,7 @@ def watchlist_priority(event):
     median = event.get("stable_reference")
     gap = median / event["latest_close"] - 1 if median else 0
     priority = history_priority(event)
-    return (priority, bool(median), meets_recovery_goal(event), event["day"], gap,
+    return (priority >= 0, bool(median), history_band(event), priority, meets_recovery_goal(event), event["day"], gap,
             -event["drop"], event.get("cap", 0), event["ticker"])
 
 
@@ -503,7 +504,7 @@ def brief_company(event, technical=None):
     if trend and trend != lines[0] and trend != "Duration unclear." and not held:
         financial.append(trend.removesuffix(" Duration unclear.").removesuffix(" Recovery unconfirmed."))
     funding = context.get("financing") or event.get("financial_snapshot")
-    if note.get("debt_update"):
+    if note.get("debt_update") or event.get("newer_results"):
         financial.append("Recheck debt after newer filing.")
     elif funding and not funding.startswith("Vendor data ($M)"):
         financial.append(funding)
@@ -609,7 +610,7 @@ def compose_digest(directory, now, last_shown=None, business_lookup=None, releas
         last_shown = last_shown or {}
         def rotation(event):
             priority = history_priority(event)
-            return (-priority, last_shown.get(event["ticker"],""))
+            return (priority < 0, -history_band(event), -priority, last_shown.get(event["ticker"],""))
         for lead in sorted(leads,key=rotation):
             if len(companies) == DAILY_LIMIT:
                 break
@@ -622,27 +623,39 @@ def compose_digest(directory, now, last_shown=None, business_lookup=None, releas
     if not count:
         parts.append("<p>No recovery setups or watchlist leads found.</p>")
     if business_lookup and companies:
-        parts.append("<p>Pre-drop medians are historical. Drop causes unverified. Vendor sales vs last year's quarter.</p>")
+        parts.append("<p>For research only. The percentage shows a return to the usual pre-drop price. "
+                     "Five-year comparisons include dividends. The cause of each drop is unconfirmed.</p>")
         for ticker, event in companies.items():
             event["business_context"] = optional(lambda: business_lookup(ticker, now.astimezone(NY).date())) or {}
     for ticker, event in companies.items():
-        if (release_lookup and (event.get("watchlist_reason") or event.get("support_alert"))
-                and not (event.get("hold") or event.get("status") or event.get("business_summary"))):
+        limited = (event.get("watchlist_reason") or event.get("support_alert")) and not event.get("status")
+        # A newer results release can explain a warning, but cannot lift the hold.
+        newer = event.get("status") == "Research hold" and event.get("newer_results")
+        if release_lookup and (limited or newer) and not (event.get("hold") or event.get("business_summary")):
             quarter = (event.get("business_context") or {}).get("quarter")
             event["release_context"] = optional(lambda: release_lookup(ticker, quarter)) or {}
+            if event["release_context"].get("newer_results"):
+                event.update(status="Research hold", newer_results=True,
+                             brief="The company released new results since its last full report.")
+    def reorder(rows):
+        return dict(sorted(rows.items(), key=lambda pair: story_priority(pair[1]), reverse=True))
+    companies = reorder(companies)
     if external_lookup and companies:
         external_lookup(companies)
+        companies = reorder(companies)
         checked = sum(bool((e.get("outside") or {}).get("checked")) for e in companies.values())
-        parts.append(f"<p>External checks available for {checked} of {count}. "
-                     "AI summaries link to dated sources. Individual reviews are anecdotal.</p>")
+        parts.append(f"<p>Outside sources checked for {checked} of {count}. AI summaries can be wrong.</p>")
+    details = list(parts)
     for ticker, event in companies.items():
-        parts.append(brief_company(event, support.get(ticker)))
+        parts.append(story(event, support.get(ticker)))
+        details.append(brief_company(event, support.get(ticker)))
     if usage_lookup:
         usage = optional(usage_lookup) or "Scanner budget unavailable."
         parts.append("<p><small>" + escape(usage) + "</small></p>")
     run_id = os.getenv("GITHUB_RUN_ID", "")
     if run_id.isdigit():
         parts.append(f'<p><a href="https://github.com/tshprung/fallen-angel-scanner/actions/runs/{run_id}">Full research and sources</a></p>')
+    (directory/"research.html").write_text("<!doctype html><meta charset='utf-8'>" + "".join(details),encoding="utf-8")
     write_report(directory, "digest", subject, parts, list(companies.values()), now)
     return session, list(companies)
 

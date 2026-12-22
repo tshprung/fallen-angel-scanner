@@ -76,7 +76,9 @@ def test_ten_issuers_rotating_cache_and_visible_citations(tmp_path):
             usage_lookup=lambda: "Scanner budget sample.")[1]
 
     assert DAILY_LIMIT == watch.DAILY_LIMIT == research.DAILY_LIMIT == 10
-    assert run(TODAY) == filings == [f"T{i}" for i in range(10)]
+    order = run(TODAY)
+    assert filings == [f"T{i}" for i in range(10)]
+    assert order == filings[WEB_LIMIT:] + filings[:WEB_LIMIT]
     assert calls == filings[:WEB_LIMIT]
     msg = BytesParser(policy=policy.default).parsebytes((tmp_path/"digest.eml").read_bytes())
     for mime in ("plain", "html"):

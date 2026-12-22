@@ -71,8 +71,8 @@ def test_one_daily_digest(tmp_path, early, followup, expected):
     body=(tmp_path / "digest.html").read_text(encoding="utf-8")
     assert body.count("<b>") == len(expected)
     for ticker in followup:
-        assert "🔴 "+ticker+" — Research hold</b><br>$10.00 (close) upside unknown" in body
-        assert "<li>Debt unverified.</li>" in body
+        assert ticker+" · $10.00</b> — Debt unverified. <strong>Wait — Research hold." in body
+        assert "upside unknown" in (tmp_path/"research.html").read_text(encoding="utf-8")
     pending=tmp_path / "pending" / "digest.eml"
     delivery.queue_message("digest",tmp_path,pending)
     assert pending.exists()
@@ -106,7 +106,9 @@ def test_decline_does_not_jump_rotation_and_watchlist_shows_context(tmp_path, mo
     _,tickers=delivery.compose_digest(tmp_path,datetime.now(timezone.utc),{"RECENT":"2026-12-11"})
     assert tickers==["LOW","OTHER","RECENT"]
     body=(tmp_path/"digest.html").read_text(encoding="utf-8")
-    assert "bottom 13%" in body and "Vendor data" in body and "Filings unreviewed" in body
+    assert "Filings unreviewed" in body
+    details=(tmp_path/"research.html").read_text(encoding="utf-8")
+    assert "bottom 13%" in details and "Vendor data" in details
 
 
 def test_digest_includes_support_alert_and_longer_price_context(tmp_path):
@@ -123,7 +125,7 @@ def test_digest_includes_support_alert_and_longer_price_context(tmp_path):
     assert tickers==["GBX","PLAB"]
     body=(tmp_path/"digest.html").read_text(encoding="utf-8")
     assert "Testing historical support around $35.00" in body
-    assert "3y median $23.20 (+19.0%)." in body
+    assert "3y median $23.20 (+19.0%)." in (tmp_path/"research.html").read_text(encoding="utf-8")
     updated = dict(early[0],quote={"price":19.28,"stable_reference":28.38,"reference":29.})
     (tmp_path/"followup.json").write_text(json.dumps({"rows":[updated]}))
     delivery.compose_digest(tmp_path,datetime.now(timezone.utc))

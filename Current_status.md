@@ -1,6 +1,8 @@
 # Daily US recovery watch
 
-Updated 2026-12-21
+Updated 2026-12-22
+
+The email now uses a short explanation per company. The run's `research.html` retains detailed checks and sources. Ranking considers five years of dividend-adjusted prices, declines in typical annual prices and evidence of a concrete recovery driver. These preferences have not been tested for investment performance.
 
 **Decision.** Allow up to 10 qualifying stocks per digest. Keep the $3 monthly allowance across all stages. Run fresh web checks on up to two eligible uncached names each session, rotate the rest and reuse dated results for less than seven days. The email now shows external evidence and scanner spending.
 
@@ -12,4 +14,4 @@ Updated 2026-12-21
 
 **Open questions.** The December 18 run reported 141 data gaps among 1,567 requested symbols. MELI was absent from the saved universe. Coverage needs a separate review.
 
-**Next action.** Check the next production digest for source quality, regulatory dates, duplicates, coverage and actual spending. The integrated web request has been tested with simulated API responses only. Compare useful citations per dollar and deferred names after five sessions before revisiting limits.
+**Next action.** The December 21 email covered 1,567 symbols with 24 gaps and two outside checks. Only one of eight earnings excerpts provided an operating explanation. Check the first live run of the revised prompts for useful explanations and evidence before revisiting limits.

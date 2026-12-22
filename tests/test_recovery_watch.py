@@ -373,6 +373,12 @@ def test_unmatched_newer_results_linked_without_clearing_hold(monkeypatch,tmp_pa
     assert not earlier["sources"]
     row,=research.followup(state,cutoff)
     assert row["status"]=="Research hold"
+    assert row["newer_results"]
+    def missing_exhibit(*args):
+        raise SourceUnavailable("Missing exhibit")
+    monkeypatch.setattr(research,"earnings_exhibit",missing_exhibit)
+    repeat = research.release_context("CROX",cutoff,"2025-06-30",{},LaterResults())
+    assert repeat["newer_results"]
     preview(tmp_path,"early",[])
     preview(tmp_path,"followup",[row])
     (tmp_path/"coverage.json").write_text('{"date":"2025-08-26"}')
@@ -464,6 +470,7 @@ def test_business_comparison_reaches_digest_or_research_hold(monkeypatch,tmp_pat
     watch.compose_digest(tmp_path,NOW)
     body=(tmp_path/"digest.html").read_text(encoding="utf-8")
     if complete:
-        assert all(value in body for value in summary.values())
+        assert all(value in body for key,value in summary.items() if key != "issue_outlook")
+        assert summary["issue_outlook"] in (tmp_path/"research.html").read_text(encoding="utf-8")
     else:
         assert "Research hold" in body and "Sales doubled." not in body
