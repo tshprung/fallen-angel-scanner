@@ -1,7 +1,7 @@
 {
   "months": {
     "2026-11": 1683504,
-    "2026-12": 128242
+    "2026-12": 390312
   },
   "days": {
     "2026-11-23": [
@@ -26,6 +26,9 @@
     ],
     "2026-12-01": [
       "APLD"
+    ],
+    "2026-12-22": [
+      "DAVE"
     ]
   },
   "note": "Conservative USD 0.50 opening allowance used for earlier November recovery pilots. Values are USD millionths.",
@@ -54,6 +57,7 @@
     "f0a6a0c32ddf2fe13adc27687f014b9e51f8f2bf1b902ef2a0e89836044c6aec": "2026-11-28",
     "50dd09f303950d1e213b3a3a79040a87c2671c66ca80955e1503d910466f9cc1": "2026-11-28",
     "116f1b129f93b70ec2f3f58b28175df34ab5971641bc506ff717e38e65262aa4": "2026-12-01",
-    "6b273ad88620fca6625b219737b281c476ee47c8fa6d0719498cab4e052487d2": "2026-12-01"
+    "6b273ad88620fca6625b219737b281c476ee47c8fa6d0719498cab4e052487d2": "2026-12-01",
+    "ecd119c0dee4e33849075cb147d4fd181363abd14ba2970cc00c50f568e5bb9c": "2026-12-22"
   }
 }
