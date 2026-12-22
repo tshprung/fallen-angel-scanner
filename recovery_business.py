@@ -34,7 +34,7 @@ def amount(value):
     return f"${value / 1e6:.1f}M" if value >= 1e5 else "<$0.1M"
 
 
-def financing(sheet, quarter, reported_debt):
+def financing(sheet, quarter, reported_debt, *, facts=None):
     """Use one USD balance sheet. Never assign an unexplained difference to leases."""
     if sheet.empty or not sheet.columns.is_unique or not sheet.index.is_unique:
         return None
@@ -66,6 +66,8 @@ def financing(sheet, quarter, reported_debt):
     text = f"Borrowings {amount(borrowing)}, {lease_label} {amount(leases)}"
     if number(cash) and cash >= 0:
         text += f", cash {amount(cash)}"
+        if facts is not None:
+            facts.update(borrowing=float(borrowing), leases=float(leases), cash=float(cash))
     return text + "."
 
 
@@ -190,9 +192,15 @@ def business_context(ticker, as_of):
     choices = optional(lambda: peer_choices(ticker,info.get("industryKey"))) or []
     result = comparison(ticker,info,quarter,as_of,choices,lambda peer: yf.Ticker(peer).get_info())
     result["quarter"] = quarter.isoformat()
-    result["financing"] = optional(lambda: financing(stock.quarterly_balance_sheet,quarter,info.get("totalDebt")))
+    result["financing"] = optional(lambda: financing(stock.quarterly_balance_sheet,quarter,info.get("totalDebt"),
+                                                    facts=result))
     growth = info.get("revenueGrowth")
+    if number(growth):
+        result["sales_growth"] = float(growth)
     quarterly = optional(lambda: stock.quarterly_income_stmt)
     result["trend"] = optional(lambda: sales_trend(stock.income_stmt,quarterly,quarter,growth,result.get("peer_growth")))
-    result.update(operating_readout(growth, optional(lambda: comparable_margins(quarterly,quarter))))
+    margins = optional(lambda: comparable_margins(quarterly,quarter))
+    result.update(operating_readout(growth, margins))
+    flow = info.get("operatingCashflow")
+    result["profitable_and_generating_cash"] = bool(margins and margins[1] > 0 and number(flow) and flow > 0)
     return result

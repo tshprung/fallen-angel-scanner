@@ -95,11 +95,12 @@ def test_rotation_does_not_promote_a_cash_burning_decline(tmp_path, monkeypatch)
     msg=BytesParser(policy=default).parsebytes((tmp_path/"digest.eml").read_bytes())
     plain=msg.get_body(("plain",)).get_content().splitlines()
     assert any("A & B (CHEM)" in line for line in plain)
-    assert any("Chemicals · $20.00" in line for line in plain)
-    assert "• Sales +2.0%. Debt breakdown unavailable." in plain
+    assert any("$20.00" in line and "Sales +2.0%. Debt breakdown unavailable." in line for line in plain)
+    assert "Chemicals · $20.00" in (tmp_path/"research.html").read_text(encoding="utf-8")
     (tmp_path/"watchlist.json").write_text(json.dumps([weak]))
     assert watch.compose_digest(tmp_path,now)[1]==["WEAK"]
-    assert "Falling sales and negative" in (tmp_path/"digest.html").read_text(encoding="utf-8")
+    assert "Operations used more cash" in (tmp_path/"digest.html").read_text(encoding="utf-8")
+    assert "Falling sales and negative" in (tmp_path/"research.html").read_text(encoding="utf-8")
 
 
 def test_persistence_requires_separate_years_and_current_weakness():
@@ -163,8 +164,11 @@ def test_final_three_only_short_digest_and_provider_failure(tmp_path, monkeypatc
                     financing="Borrowings $3.39B, long-term leases $1.80B, cash $3.09B.")
     _,tickers=watch.compose_digest(tmp_path,datetime(2026,12,16,10,tzinfo=timezone.utc),
                                    {"LOW":"2026-12-14"},lookup)
-    assert tickers==["LOW","A","B"] and calls==[(t,AS_OF) for t in tickers]
-    body=(tmp_path/"digest.html").read_text(encoding="utf-8")
+    assert tickers==["A","LOW","B"] and calls==[(t,AS_OF) for t in ["LOW","A","B"]]
+    digest=(tmp_path/"digest.html").read_text(encoding="utf-8")
+    assert "Operations used more cash" in digest and "Debt breakdown unavailable." in digest
+    assert len(html.fromstring(digest).xpath("//p[b]")) == 3 and "<ul" not in digest
+    body=(tmp_path/"research.html").read_text(encoding="utf-8")
     assert "Negative trailing operating cash flow." in body
     assert "Debt breakdown unavailable." in body
     assert body.count("Structural risk.")==2
@@ -222,13 +226,16 @@ def test_release_only_for_final_watchlist_never_overrides_hold(tmp_path, monkeyp
         return dict(change="Delayed <orders> hurt sales.",watch="Check new orders.",debt_update=True,
                     source=["Results · 2026-12-17","https://www.sec.gov/Archives/edgar/data/1/a.htm"])
     def financial(ticker,day):
-        return dict(quarter="2026-08-31",financing="Borrowings $0.",sales="Sales +2.0%")
+        return dict(quarter="2026-08-31",financing="Borrowings $0.",sales="Sales +2.0%",
+                    borrowing=0, leases=0, cash=10e6)
     _,tickers=watch.compose_digest(tmp_path,datetime(2026,12,19,tzinfo=timezone.utc),
                                    business_lookup=financial,release_lookup=release)
-    assert tickers==["HELD","A","B"] and calls==[("A","2026-08-31"),("B","2026-08-31")]
+    assert tickers==["B","A","HELD"] and calls==[("A","2026-08-31"),("B","2026-08-31")]
     body = (tmp_path/"digest.html").read_text(encoding="utf-8")
     assert "Research hold" in body and "Newer disclosure requires review." in body
     assert "Delayed &lt;orders&gt;" in body and "Check new orders." in body
+    assert "Recheck debt" in body and "Results · 2026-12-17" in body
+    body = (tmp_path/"research.html").read_text(encoding="utf-8")
     assert "AI release excerpt only" in body and "Filings unreviewed" in body
     assert "Recheck debt" in body and body.count("Borrowings $0.") == 2
     assert "Wait for a turn" in body and "50-day average" in body

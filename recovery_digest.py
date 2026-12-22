@@ -1,0 +1,196 @@
+"""Short explanations for human review, separate from the full evidence report."""
+from html import escape
+
+from recovery_business import amount
+from recovery_external import accepted_host
+
+
+def history_band(row):
+    """Neutral for incomplete records. Compare adjusted closes to the scan close."""
+    history = row.get("price_context") or {}
+    if not history.get("five_year_days"):
+        return 0
+    ratio = history["above_goal_days"] / history["five_year_days"]
+    if ratio < .20:
+        return -1
+    return int(ratio >= .50 and not history.get("elevated"))
+
+
+def prices(row):
+    quote = row.get("quote") or {}
+    return (quote.get("price") or row.get("latest_close"),
+            quote.get("stable_reference") if quote else row.get("stable_reference"))
+
+
+def findings(row):
+    note = row.get("release_context") or {}
+    review = row.get("durability") or note.get("durability") or {}
+    checks = review.get("checks", {})
+    driver = checks.get("recovery_driver", {})
+    reason = driver.get("reason") if driver.get("status") == "documented" and driver.get("source") else None
+    risks = [item for item in checks.values() if item.get("status") in ("risk", "structural")]
+    external = [item for item in (row.get("outside") or {}).get("findings", {}).values()
+                if item.get("signal") == "risk"]
+    return review, reason, risks, external
+
+
+def assessment(row):
+    note = row.get("release_context") or {}
+    context = row.get("business_context") or {}
+    history = row.get("price_context") or {}
+    chart = row.get("closing_trend") or {}
+    review, driver, risks, external = findings(row)
+    price, prior = prices(row)
+    if row.get("hold") or row.get("status") == "Research hold" or note.get("warning"):
+        return "Wait", "Research hold"
+    if risks or review.get("outlook") == "Structural risk":
+        return "Skip", "Structural risk"
+    if row.get("negative_cash_flow") or "Structural risk" in (context.get("trend") or ""):
+        return "Skip", "Financial weakness"
+    if history.get("declining") or history.get("eroding"):
+        return "Skip", "Prices have slipped for years"
+    if external:
+        return "Wait", "Check external risk"
+    if history_band(row) < 0:
+        return "Skip", "Rarely traded 40% higher"
+    if note.get("debt_update") or not price or not prior or history.get("elevated"):
+        return "Wait", "More evidence needed"
+    if not driver:
+        return "Wait", "No clear reason for recovery yet"
+    if "borrowing" not in context or not chart or not history.get("five_year_days"):
+        return "Wait", "Incomplete checks"
+    if (prior >= price * 1.4 and history_band(row) > 0 and not chart.get("falling")
+            and context.get("profitable_and_generating_cash")):
+        return "Interesting", "Worth a closer look"
+    return "Possible", "Second tier"
+
+
+def story_priority(row):
+    """Order after research. Preserve the existing shortlist order on ties."""
+    verdict, reason = assessment(row)
+    _, driver, _, external = findings(row)
+    price, prior = prices(row)
+    context = row.get("business_context") or {}
+    note = row.get("release_context") or {}
+    financing = "borrowing" in context and not note.get("debt_update")
+    return ({"Interesting": 3, "Possible": 2, "Wait": 1, "Skip": 0}[verdict],
+            reason != "Research hold", not external, bool(row.get("support_alert")),
+            bool(driver), history_band(row), financing,
+            bool(price and prior and prior >= 1.4 * price))
+
+
+def business_line(context):
+    if "Structural risk" in (context.get("trend") or ""):
+        return "Sales fell for two years and again in the latest quarter."
+    if context.get("readout"):
+        return context["readout"]
+    growth = context.get("sales_growth")
+    if growth is not None:
+        if abs(growth) < .001:
+            return "Quarterly sales were nearly flat year over year."
+        return f"Quarterly sales {'rose' if growth > 0 else 'fell'} {abs(growth):.1%} from a year earlier."
+    return (context.get("sales") or "").split(" vs ")[0] or "The business outlook is unclear."
+
+
+def debt_line(context):
+    if "borrowing" not in context:
+        return "Debt breakdown unavailable."
+    debt, cash = context["borrowing"], context["cash"]
+    if debt == 0:
+        return ("It reported no borrowings, but has lease payments." if context["leases"]
+                else "It reported no borrowings.")
+    return f"It reported {amount(debt)} in borrowings and {amount(cash)} in cash."
+
+
+def story(row, technical=None):
+    """Build one paragraph. Avoid treating company news as proof of a stock move."""
+    ticker = row["ticker"]
+    name = row.get("name")
+    title = f"{name} ({ticker})" if name and name != ticker else ticker
+    verdict, reason = assessment(row)
+    context = row.get("business_context") or {}
+    note = row.get("release_context") or {}
+    summary = row.get("business_summary") or {}
+    history = row.get("price_context") or {}
+    review, driver, risks, external = findings(row)
+    price, prior = prices(row)
+    if price:
+        title += f" · ${price:,.2f}"
+        if row.get("quote") and price != row.get("latest_close"):
+            title += " (updated quote)"
+        if prior:
+            title += f" · {prior/price-1:+.1%} back to ${prior:,.2f}"
+    held = reason == "Research hold"
+    parts = []
+    if held:
+        parts.append(note.get("warning") or row.get("hold") or row.get("brief") or "Review required.")
+        if row.get("newer_results") and note.get("change"):
+            parts.append(note["change"])
+        if row.get("newer_results"):
+            parts.append("The last balance sheet predates this update.")
+            if note.get("watch"):
+                parts.append(note["watch"])
+    else:
+        parts.append(summary.get("business_change") or note.get("change") or business_line(context))
+        if risks:
+            parts.append(risks[0]["reason"])
+        if external:
+            parts.append(external[0]["finding"])
+        if row.get("negative_cash_flow"):
+            parts.append("Operations used more cash than they brought in over the past year.")
+        if note.get("debt_update"):
+            parts.append("Recheck debt after newer filing.")
+        elif summary.get("risk"):
+            parts.append(summary["risk"])
+        elif not risks and not external and not row.get("negative_cash_flow"):
+            parts.append(debt_line(context))
+        if driver and verdict != "Skip" and not external:
+            parts.append(driver)
+        if (verdict != "Skip" or summary) and not external:
+            checkpoint = summary.get("checkpoint") or note.get("watch") or context.get("watch")
+            if checkpoint:
+                parts.append(checkpoint)
+    if technical and technical.get("signal"):
+        parts.append(f"{technical['signal']} around ${technical['level']:,.2f}.")
+    elif history.get("five_year_days") and (history_band(row) < 0 or not prior):
+        fraction = history["above_goal_days"] / history["five_year_days"]
+        frequency = f"{fraction:.0%}" if fraction >= .01 else ("under 1%" if fraction else "0%")
+        if fraction == 0:
+            parts.append("No adjusted close in five years was 40% higher.")
+        else:
+            prefix = "Only " if fraction < .2 else ""
+            parts.append(f"{prefix}{frequency} of closes in five years were at least 40% higher.")
+    elif (row.get("closing_trend") or {}).get("falling") and verdict != "Skip":
+        parts.append("The price is still trending down.")
+    elif not held and row.get("chart") and "two consecutive higher" in row["chart"]:
+        parts.append("Two higher closes suggest an early bounce.")
+    if history.get("eroding") or history.get("declining"):
+        parts.append("Its typical price has fallen over several years.")
+    elif history.get("elevated"):
+        parts.append("The recent high range was unusual for this stock.")
+    if not prior and not held and not row.get("support_alert"):
+        parts.append("No stable pre-drop price confirmed.")
+    if not held and "Structural risk" in (context.get("trend") or ""):
+        parts.append("Sales fell for two years and again in the latest quarter.")
+    if reason == "Structural risk" and not risks:
+        parts.append("The business faces a lasting risk.")
+    if not held and not summary and not note.get("change") and not review and not risks:
+        parts.append("Filings unreviewed.")
+    links = {}
+    sources = [note.get("source"), note.get("notice"), *row.get("sources", [])[:2]]
+    for item in (review.get("checks") or {}).values():
+        if item.get("status") in ("risk", "structural", "documented"):
+            sources.append(item.get("source"))
+    for source in sources:
+        if source and source[1].startswith("https://www.sec.gov/Archives/edgar/data/"):
+            links[source[1]] = source[0]
+    for topic, item in (row.get("outside") or {}).get("findings", {}).items():
+        if accepted_host(topic, item["url"], row.get("issuer_website")):
+            links[item["url"]] = item["host"]
+    links_html = " · ".join(f'<a href="{escape(url,quote=True)}">{escape(label)}</a>'
+                            for url, label in links.items())
+    sentences = dict.fromkeys(s.strip().rstrip(".") + "." for s in parts if s and s.strip())
+    body = escape(" ".join(sentences))
+    conclusion = verdict + (" — " + reason if held or reason in ("Structural risk", "Check external risk", "Second tier") else "")
+    return (f"<p><b>{escape(title)}</b> — {body} <strong>{conclusion}.</strong>"
+            + (f" <small>{links_html}</small>" if links_html else "") + "</p>")
