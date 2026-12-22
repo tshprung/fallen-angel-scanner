@@ -1,7 +1,7 @@
 {
   "months": {
     "2026-11": 1683504,
-    "2026-12": 284578
+    "2026-12": 311912
   },
   "days": {
     "2026-11-23": [
@@ -32,7 +32,8 @@
       "LEA",
       "LYB",
       "MLKN",
-      "AAP"
+      "AAP",
+      "DLB"
     ]
   },
   "note": "Conservative USD 0.50 opening allowance used for earlier November recovery pilots. Values are USD millionths.",
@@ -67,7 +68,8 @@
     "973143218a35fcd91cec4e9197b3724133396fe588fda304164f86a70c6c1f18": "2026-12-22",
     "62f6a22842730df676e9815e0d2b065880529cd269a70cd8852051a14f4c1a44": "2026-12-22",
     "dc287d9ce2d70bccdeb26d64e4fbdbaf9b367de8fa115c693c0afac5b6258969": "2026-12-22",
-    "812380e91da0571da2030c00e965ab898f25f7331591f0f4bde5fce8e05e9d66": "2026-12-22"
+    "812380e91da0571da2030c00e965ab898f25f7331591f0f4bde5fce8e05e9d66": "2026-12-22",
+    "2e849a5f1cb73f0aa0c0b643cc6484cd755c00e0e8a2c7b8dd111310176900bf": "2026-12-22"
   },
   "metered": {
     "2026-12": {
