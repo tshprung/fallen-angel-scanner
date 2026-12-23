@@ -76,10 +76,11 @@ def test_ten_issuers_rotating_cache_and_visible_citations(tmp_path):
             usage_lookup=lambda: "Scanner budget sample.")[1]
 
     assert DAILY_LIMIT == watch.DAILY_LIMIT == research.DAILY_LIMIT == 10
+    assert WEB_LIMIT == 4 and MONTHLY_LIMIT == 3_000_000
     order = run(TODAY)
     assert filings == [f"T{i}" for i in range(10)]
     assert order == filings[WEB_LIMIT:] + filings[:WEB_LIMIT]
-    assert calls == filings[:WEB_LIMIT]
+    assert calls == filings[:4]
     msg = BytesParser(policy=policy.default).parsebytes((tmp_path/"digest.eml").read_bytes())
     for mime in ("plain", "html"):
         body = msg.get_body((mime,)).get_content()
@@ -88,7 +89,9 @@ def test_ten_issuers_rotating_cache_and_visible_citations(tmp_path):
     assert "&lt;X&gt;" in (tmp_path/"digest.html").read_text(encoding="utf-8")
     assert len(json.loads((tmp_path/"digest.json").read_text(encoding="utf-8"))["rows"]) == 10
     run(TODAY + timedelta(days=1))
-    assert calls == filings[:min(2 * WEB_LIMIT, 10)]
+    assert calls == filings[:8]
+    run(TODAY + timedelta(days=2))
+    assert calls == filings[:10]
     assert cache["T0"]["checked"] == TODAY.isoformat()
 
 
