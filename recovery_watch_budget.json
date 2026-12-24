@@ -1,7 +1,7 @@
 {
   "months": {
     "2026-11": 1683504,
-    "2026-12": 927835
+    "2026-12": 1255207
   },
   "days": {
     "2026-11-23": [
@@ -55,7 +55,8 @@
       "LYB",
       "WDAY",
       "ASTS",
-      "SNDK"
+      "SNDK",
+      "LZB"
     ]
   },
   "note": "Conservative USD 0.50 opening allowance used for earlier November recovery pilots. Values are USD millionths.",
@@ -115,7 +116,8 @@
     "e7965dc1f73fe33f311f84932a6ce21442e5e5cc948b8162eb612b479cdc92d8": "2026-12-24",
     "d5bd8924609452903bcb2a44695c025c4f8241c928490411b79e77ec63f93bc7": "2026-12-24",
     "ba45ab00d7e7a8d15a24f077cdac922ff25f5d3770d8547ea4e0f4a9d02681a5": "2026-12-24",
-    "62baba47a095a1ac3b9473ba323194303a28c25ee9f21637b6e6822e3d962f66": "2026-12-24"
+    "62baba47a095a1ac3b9473ba323194303a28c25ee9f21637b6e6822e3d962f66": "2026-12-24",
+    "d25497efab8d7b0beecf3278dfe565b8d773bd4fcde2f2e33e73e0e73e596e15": "2026-12-24"
   },
   "metered": {
     "2026-12": {
