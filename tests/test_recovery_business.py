@@ -99,7 +99,7 @@ def test_rotation_does_not_promote_a_cash_burning_decline(tmp_path, monkeypatch)
     assert "Chemicals · $20.00" in (tmp_path/"research.html").read_text(encoding="utf-8")
     (tmp_path/"watchlist.json").write_text(json.dumps([weak]))
     assert watch.compose_digest(tmp_path,now)[1]==["WEAK"]
-    assert "Operations used more cash" in (tmp_path/"digest.html").read_text(encoding="utf-8")
+    assert "New skips</strong> · WEAK (cash outflow)" in (tmp_path/"digest.html").read_text(encoding="utf-8")
     assert "Falling sales and negative" in (tmp_path/"research.html").read_text(encoding="utf-8")
 
 
@@ -166,8 +166,8 @@ def test_final_three_only_short_digest_and_provider_failure(tmp_path, monkeypatc
                                    {"LOW":"2026-12-14"},lookup)
     assert tickers==["A","LOW","B"] and calls==[(t,AS_OF) for t in ["LOW","A","B"]]
     digest=(tmp_path/"digest.html").read_text(encoding="utf-8")
-    assert "Operations used more cash" in digest and "Debt breakdown unavailable." in digest
-    assert len(html.fromstring(digest).xpath("//p[b]")) == 3 and "<ul" not in digest
+    assert "LOW (cash outflow)" in digest and "Debt breakdown unavailable." in digest
+    assert len(html.fromstring(digest).xpath("//p[b]")) == 1 and "<ul" not in digest
     body=(tmp_path/"research.html").read_text(encoding="utf-8")
     assert "Negative trailing operating cash flow." in body
     assert "Debt breakdown unavailable." in body

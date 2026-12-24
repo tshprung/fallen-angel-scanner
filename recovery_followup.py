@@ -116,6 +116,10 @@ def charged_request(payload, ticker, wallet, fingerprint, maximum, kind, timeout
     wallet.change(reconcile)
     print(f"Usage {ticker} {model} ({kind}, {actions} web): {usage['input_tokens']} in, {usage['output_tokens']} out, USD {billed/1e6:.6f}")
     if data["status"]!="completed":
+        detail = (data.get("incomplete_details") or {}).get("reason")
+        if detail not in ("max_output_tokens", "content_filter", "max_tool_calls"):
+            detail = "unspecified"
+        print(f"Unfinished {kind} review for {ticker} ({detail})")
         raise SourceUnavailable("Model response incomplete")
     return data
 

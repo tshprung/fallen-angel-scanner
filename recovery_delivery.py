@@ -109,7 +109,8 @@ if __name__ == "__main__":
                                              release_lookup=lambda t,q: (release_context(t,now,q,cache,sec)
                                                                          if monotonic() < deadline else {}),
                                              external_lookup=lambda rows: enrich(rows,web_cache,now.date()),
-                                             usage_lookup=lambda: usage_line(now))
+                                             usage_lookup=lambda: usage_line(now),
+                                             history=state.setdefault("digest_history",{}))
             state["external_reviews"] = web_cache
             state["release_notes"] = cache
             queue_message(args.kind, directory, path)

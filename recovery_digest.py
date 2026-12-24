@@ -102,7 +102,7 @@ def debt_line(context):
     return f"It reported {amount(debt)} in borrowings and {amount(cash)} in cash."
 
 
-def story(row, technical=None):
+def story(row, technical=None, *, updates=(), pattern=False):
     """Build one paragraph. Avoid treating company news as proof of a stock move."""
     ticker = row["ticker"]
     name = row.get("name")
@@ -122,7 +122,20 @@ def story(row, technical=None):
             title += f" · {prior/price-1:+.1%} back to ${prior:,.2f}"
     held = reason == "Research hold"
     parts = []
-    if held:
+    if updates:
+        title += " · " + ("Your price pattern" if pattern else "Outside your pattern")
+        parts.extend(updates[:2])
+    if prior and not pattern and not held and verdict != "Skip" and -30 < row.get("drop", 0) < 0:
+        parts.append(f"The initial fall was {abs(row['drop']):.1f}%, below your 30% mark.")
+    if updates and verdict == "Skip":
+        # A downgrade belongs up front, with the main risk and the new verdict.
+        if risks:
+            parts.append(risks[0]["reason"])
+        elif row.get("negative_cash_flow"):
+            parts.append("Operations used more cash than they brought in over the past year.")
+        else:
+            parts.append(note.get("change") or business_line(context))
+    elif held:
         parts.append(note.get("warning") or row.get("hold") or row.get("brief") or "Review required.")
         if row.get("newer_results") and note.get("change"):
             parts.append(note["change"])
@@ -150,7 +163,7 @@ def story(row, technical=None):
             checkpoint = summary.get("checkpoint") or note.get("watch") or context.get("watch")
             if checkpoint:
                 parts.append(checkpoint)
-    if technical and technical.get("signal"):
+    if technical and technical.get("signal") and technical["signal"] not in updates:
         parts.append(f"{technical['signal']} around ${technical['level']:,.2f}.")
     elif history.get("five_year_days") and (history_band(row) < 0 or not prior):
         fraction = history["above_goal_days"] / history["five_year_days"]
@@ -191,6 +204,6 @@ def story(row, technical=None):
                             for url, label in links.items())
     sentences = dict.fromkeys(s.strip().rstrip(".") + "." for s in parts if s and s.strip())
     body = escape(" ".join(sentences))
-    conclusion = verdict + (" — " + reason if held or reason in ("Structural risk", "Check external risk", "Second tier") else "")
+    conclusion = ("Now " if updates else "") + verdict + (" — " + reason if held or reason in ("Structural risk", "Check external risk", "Second tier") else "")
     return (f"<p><b>{escape(title)}</b> — {body} <strong>{conclusion}.</strong>"
             + (f" <small>{links_html}</small>" if links_html else "") + "</p>")

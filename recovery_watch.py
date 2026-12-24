@@ -29,7 +29,8 @@ from paper_sessions import next_paper_session
 
 from recovery_limits import DAILY_LIMIT
 from recovery_external import outside_html
-from recovery_digest import story, story_priority, history_band
+from recovery_digest import story_priority, history_band
+from recovery_updates import coverage_line, sections
 WATCHLIST_DROP = .15
 
 def latest_session(now):
@@ -193,6 +194,8 @@ def scan(directory, cache, state, now, profile=fetch_profile):
     for key,event in list(watch.items()):
         ticker=event["ticker"]
         event.pop("price_context", None)
+        event.pop("comparison_session", None)
+        event.pop("comparison_close", None)
         event.pop("closing_trend", None)
         if event.get("profile_day") != end.isoformat():
             event.pop("financial_snapshot", None)
@@ -244,7 +247,13 @@ def scan(directory, cache, state, now, profile=fetch_profile):
                         if bars.index[-1] != calendar[-1] or not math.isclose(
                                 bars.Close.iloc[-1], e["latest_close"], rel_tol=1e-5):
                             continue
-                        e["price_context"] = recovery_context(distribution_adjusted_close(bars),
+                        adjusted = distribution_adjusted_close(bars)
+                        last = state.get("digest_history", {}).get(e["ticker"], {}).get("session")
+                        if last and last < end.isoformat():
+                            anchor = adjusted.get(pd.Timestamp(last))
+                            if anchor and math.isfinite(anchor) and anchor > 0:
+                                e.update(comparison_session=last, comparison_close=float(anchor))
+                        e["price_context"] = recovery_context(adjusted,
                                                               benchmark.index, e["peak_day"], e.get("stable_reference"))
                         e["long_history"] = historical_reference(bars, benchmark.index, e)
                     except (ValueError, KeyError, IndexError):
@@ -582,7 +591,7 @@ def brief_company(event, technical=None):
 
 
 def compose_digest(directory, now, last_shown=None, business_lookup=None, release_lookup=None, external_lookup=None,
-                   usage_lookup=None):
+                   usage_lookup=None, history=None):
     companies = {}
     for stage in ("early", "followup"):
         report = json.loads((directory / (stage + ".json")).read_text(encoding="utf-8"))
@@ -617,14 +626,14 @@ def compose_digest(directory, now, last_shown=None, business_lookup=None, releas
             if lead["ticker"] not in reviewed_tickers:
                 companies.setdefault(lead["ticker"], lead)
     count = len(companies)
-    subject = f"Recovery watch | {count} {'company' if count == 1 else 'companies'} | {session}"
     parts = [f"<p>{session} US close · {coverage.get('requested',0)} screened · "
              f"{len(coverage.get('gaps',{}))} data gaps.</p>"]
     if not count:
         parts.append("<p>No recovery setups or watchlist leads found.</p>")
     if business_lookup and companies:
-        parts.append("<p>For research only. The percentage shows a return to the usual pre-drop price. "
-                     "Five-year comparisons include dividends. The cause of each drop is unconfirmed.</p>")
+        parts.append("<p>Your pattern · about three stable months, then a fall of 30% or more, "
+                     "with at least 40% back to the old price. Historical comparisons only. "
+                     "The cause of each drop is unconfirmed.</p>")
         for ticker, event in companies.items():
             event["business_context"] = optional(lambda: business_lookup(ticker, now.astimezone(NY).date())) or {}
     for ticker, event in companies.items():
@@ -643,12 +652,14 @@ def compose_digest(directory, now, last_shown=None, business_lookup=None, releas
     if external_lookup and companies:
         external_lookup(companies)
         companies = reorder(companies)
-        checked = sum(bool((e.get("outside") or {}).get("checked")) for e in companies.values())
-        parts.append(f"<p>Outside sources checked for {checked} of {count}. AI summaries can be wrong.</p>")
     details = list(parts)
+    digest, visible = sections(companies, support, session, history if history is not None else {})
+    subject = f"Recovery watch | {visible} {'company' if visible == 1 else 'companies'} | {session}"
+    parts.extend(digest)
     for ticker, event in companies.items():
-        parts.append(story(event, support.get(ticker)))
         details.append(brief_company(event, support.get(ticker)))
+    if external_lookup and companies:
+        parts.append("<p><small>" + coverage_line(companies) + " AI summaries can be wrong.</small></p>")
     if usage_lookup:
         usage = optional(usage_lookup) or "Scanner budget unavailable."
         parts.append("<p><small>" + escape(usage) + "</small></p>")

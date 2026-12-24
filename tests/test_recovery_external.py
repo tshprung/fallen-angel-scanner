@@ -85,14 +85,32 @@ def test_ten_issuers_rotating_cache_and_visible_citations(tmp_path):
     for mime in ("plain", "html"):
         body = msg.get_body((mime,)).get_content()
         assert "Check external risk" in body and "Scanner budget sample" in body
+        assert "4 fresh · 0 reused · 0 unfinished" in body
         assert all(url in body for url in URLS)
     assert "&lt;X&gt;" in (tmp_path/"digest.html").read_text(encoding="utf-8")
     assert len(json.loads((tmp_path/"digest.json").read_text(encoding="utf-8"))["rows"]) == 10
     run(TODAY + timedelta(days=1))
     assert calls == filings[:8]
+    assert "4 fresh · 4 reused" in (tmp_path/"digest.html").read_text(encoding="utf-8")
     run(TODAY + timedelta(days=2))
     assert calls == filings[:10]
     assert cache["T0"]["checked"] == TODAY.isoformat()
+
+
+def test_incomplete_web_calls_are_counted_separately_from_reused_results():
+    from recovery_updates import coverage_line
+    cache = {t:dict(checked="2026-12-20",findings={}) for t in ("OLD","OLDER")}
+    rows = {t:dict(ticker=t) for t in ("OLD","OLDER","DONE","A","B","C","PENDING")}
+    def lookup(row, today):
+        if row["ticker"] != "DONE":
+            raise SourceUnavailable("Model response incomplete")
+        return web.parse_findings(response(), today, None)
+    web.enrich(rows,cache,TODAY,lookup)
+    line = coverage_line(rows)
+    assert "1 fresh · 2 reused · 3 unfinished" in line
+    assert "1 with usable sources" in line
+    assert set(cache) == {"OLD","OLDER","DONE"}
+    assert "run" not in cache["DONE"]
 
 
 def test_expiry_holds_failures_and_no_clearance():
