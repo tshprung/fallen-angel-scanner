@@ -1,0 +1,134 @@
+"""Decide what deserves another full paragraph without changing research or safety gates."""
+from html import escape
+import re
+
+from recovery_digest import assessment, findings, prices, story
+
+
+def matches_pattern(row):
+    # stable_reference is derived from the scanner's 63-session stability test.
+    price, prior = prices(row)
+    return bool(price and prior and prior >= 1.4 * price and row.get("drop", 0) <= -30)
+
+
+def snapshot(row, session, technical=None):
+    verdict, reason = assessment(row)
+    note = row.get("release_context") or {}
+    context = row.get("business_context") or {}
+    _, driver, risks, outside = findings(row)
+    sources = [note.get("source"), note.get("notice"), *row.get("sources", [])]
+    # Compare dates and categories, never the phrasing of regenerated summaries.
+    dates = [day for pair in sources if pair for day in re.findall(r"\d{4}-\d{2}-\d{2}", pair[0])]
+    return dict(session=session, verdict=verdict, reason=reason,
+                drop30=row.get("drop", 0) <= -30, quarter=context.get("quarter"),
+                filing=max(dates, default=None), driver=bool(driver), risk=bool(risks),
+                outside=max((r["published"] for r in outside if r.get("published")), default=None),
+                debt_update=bool(note.get("debt_update")), cash_burn=bool(row.get("negative_cash_flow")),
+                signal=(technical or {}).get("signal"), issuer=row.get("issuer_website"),
+                falling=(row.get("closing_trend") or {}).get("falling"))
+
+
+def changes(previous, current, row):
+    """Compare with the last substantial mention, so small moves can accumulate."""
+    updates = []
+    for key, label in (("quarter", "New quarterly figures"), ("filing", "New company filing"),
+                       ("outside", "New outside warning")):
+        if current[key] and current[key] > (previous.get(key) or previous["session"]):
+            updates.append(f"{label} dated {current[key]}")
+    for key, label in (("cash_burn", "Operations now use more cash than they bring in"),
+                       ("debt_update", "A new filing calls for a debt check"),
+                       ("risk", "The review flagged a potential lasting risk"),
+                       ("driver", "New evidence supports a possible recovery")):
+        if key == "driver" and (current["verdict"] == "Skip" or current["reason"] == "Research hold"):
+            continue
+        if current[key] and not previous.get(key):
+            updates.append(label)
+    if current["signal"] and current["signal"] != previous.get("signal"):
+        updates.append(current["signal"])
+    if matches_pattern(row) and not previous.get("drop30"):
+        updates.append("The drop reached 30% and now fits your pattern")
+    # Use the historical close re-expressed on today's split and distribution basis.
+    anchor = row.get("comparison_close")
+    if anchor and row.get("latest_close") and row.get("comparison_session") == previous["session"]:
+        move = row["latest_close"] / anchor - 1
+        if abs(move) >= .10 - 1e-9:
+            updates.append(f"The adjusted price {'rose' if move > 0 else 'fell'} {abs(move):.1%} since {previous['session']}")
+    old, new = previous["verdict"], current["verdict"]
+    if current["reason"] == "Research hold" and previous["reason"] != "Research hold":
+        updates.append("A research hold was added")
+    elif current["reason"] == "Check external risk" and previous["reason"] != current["reason"]:
+        if not any(line.startswith("New outside warning") for line in updates):
+            updates.append("An outside source flagged a risk")
+    elif previous["reason"] == "Research hold" and current["reason"] != "Research hold" and not updates:
+        updates.append("The previous hold no longer appears in this review")
+    elif old != new and not updates:
+        updates.append(f"The assessment changed from {old} to {new}")
+    elif previous.get("falling") and (row.get("closing_trend") or {}).get("above_average"):
+        updates.append("The price has moved back above its 50-day average")
+    return updates
+
+
+def coverage_line(companies):
+    outside = [r.get("outside") or {} for r in companies.values()]
+    counts = [sum(o.get("run") == kind for o in outside) for kind in ("fresh","reused","unfinished")]
+    useful = sum(bool(o.get("findings")) for o in outside)
+    filings = sum(bool(r.get("business_summary") or (r.get("release_context") or {}).get("durability"))
+                  for r in companies.values())
+    return (f"AI filing reviews available for {filings} of {len(companies)} companies reviewed. "
+            f"Web checks · {counts[0]} fresh · {counts[1]} reused · {counts[2]} unfinished. "
+            f"{useful} with usable sources.")
+
+
+def sections(companies, support, session, history):
+    """Keep all rows in the research artifacts, even if omitted from the email."""
+    groups = {"What changed": [], "Your price pattern": [], "Other stocks to watch": []}
+    waiting, skips = [], []
+    visible = 0
+    for ticker, row in companies.items():
+        technical = support.get(ticker)
+        current = snapshot(row, session, technical)
+        prior = history.get(ticker)
+        if prior and prior.get("issuer") and current["issuer"] and prior["issuer"] != current["issuer"]:
+            prior = None
+        updates = changes(prior, current, row) if prior else []
+        verdict = current["verdict"]
+        pattern = matches_pattern(row)
+        row["digest_update"] = dict(verdict=verdict, matches_pattern=pattern, changes=updates)
+        if prior and not updates and verdict == "Skip":
+            row["digest_update"]["section"] = "omitted"
+            continue
+        visible += 1
+        if prior and not updates and verdict == "Wait":
+            flags = []
+            if pattern:
+                flags.append("pattern")
+            if current["reason"] == "Research hold":
+                flags.append("hold")
+            label = ticker + (" (" + ", ".join(flags) + ")" if flags else "")
+            waiting.append(escape(label))
+            row["digest_update"]["section"] = "Still waiting"
+            continue
+        history[ticker] = current
+        if verdict == "Skip" and not updates:
+            reason = "cash outflow" if current["cash_burn"] else current["reason"].lower()
+            skips.append(escape(f"{ticker} ({reason})"))
+            row["digest_update"]["section"] = "New skips"
+            continue
+        group = "Your price pattern" if pattern else "Other stocks to watch"
+        if updates:
+            group = "What changed"
+        row["digest_update"]["section"] = group
+        groups[group].append(story(row, technical, updates=updates, pattern=pattern))
+
+    parts = []
+    for heading, stories in groups.items():
+        if stories:
+            parts.append(f"<h2>{heading}</h2>")
+            parts.extend(stories)
+    if not parts and companies:
+        parts.append("<p>No new or changed recovery cases today.</p>")
+    if waiting:
+        parts.append("<p><strong>Still waiting</strong> · " + ", ".join(waiting) + "</p>")
+    if skips:
+        parts.append("<p><strong>New skips</strong> · " + ", ".join(skips) + "</p>")
+    return parts, visible

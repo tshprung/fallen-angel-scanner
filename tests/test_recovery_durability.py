@@ -119,11 +119,12 @@ def test_dated_review_flows_to_both_email_formats_and_artifact(tmp_path, monkeyp
     message = BytesParser(policy=policy.default).parsebytes((tmp_path/"digest.eml").read_bytes())
     for subtype in ("plain", "html"):
         body = message.get_body((subtype,)).get_content()
-        assert "Structural risk" in body and DIRECT in body and "Check margins." in body
-        assert "Skip" in body and "Five-year demand" not in body
+        assert "New skips" in body and "RIDE (structural risk)" in body
+        assert "Five-year demand" not in body and DIRECT not in body
     details = (tmp_path/"research.html").read_text(encoding="utf-8")
     assert all(label in details for label in TOPICS.values())
-    assert URL+"deal.htm" in message.get_body(("html",)).get_content()
+    assert "Structural risk" in details and DIRECT in details and "Check margins." in details
+    assert URL+"deal.htm" in details
     output = json.loads((tmp_path/"digest.json").read_text(encoding="utf-8"))
     item = output["rows"][0]["durability"]["checks"]["partner_bypass"]
     assert item["evidence"] == DIRECT and item["source"] == list(evidence[-1])
