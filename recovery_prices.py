@@ -11,6 +11,7 @@ import pandas as pd
 import requests
 
 from ai_research import atomic_json
+from paper_sessions import us_equity_close
 from scanner_history import distribution_adjusted_close, validate_price_bars
 
 NY = ZoneInfo("America/New_York")
@@ -41,7 +42,10 @@ def recover_regular_close(bars, data, end):
     stamp = meta.get("regularMarketTime")
     if meta.get("exchangeTimezoneName") != "America/New_York" or type(stamp) is not int:
         return
-    close_time = datetime.combine(end, time(16), NY)
+    scheduled = us_equity_close(end)
+    if scheduled is None:
+        return
+    close_time = datetime.combine(end, scheduled, NY)
     if not close_time.timestamp() <= stamp < (close_time + timedelta(minutes=5)).timestamp():
         return
     # Never infer an adjustment across a split, distribution or changed price basis.

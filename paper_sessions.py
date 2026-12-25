@@ -1,6 +1,6 @@
 """Published cash-equity closures used to identify the paper entry session."""
 
-from datetime import timedelta
+from datetime import time, timedelta
 
 import pandas as pd
 
@@ -43,6 +43,27 @@ _MARKETS = {
         2028: "03-10 04-10 04-11 04-17 05-01 05-02 05-30 05-31 08-01 09-20 09-21 09-22 09-29 10-04 10-05 10-11 10-12",
     }),
 }
+
+
+# NYSE core equity hours, including NYSE Arca (SPY). Keep in sync with
+# the published years above. https://www.nyse.com/markets/hours-calendars
+_US_EARLY_CLOSES = {
+    2025: {"07-03", "11-28", "12-24"},
+    2026: {"11-27", "12-24"},
+    2027: {"11-26"},
+    2028: {"07-03", "11-24"},
+}
+
+
+def us_equity_close(day):
+    """Scheduled New York close, or None for a closure or an unverified calendar."""
+    closures = _MARKETS[""][1]
+    if day.weekday() >= 5 or day.year not in closures or day.year not in _US_EARLY_CLOSES:
+        return None
+    key = day.isoformat()[5:]
+    if key in closures[day.year].split():
+        return None
+    return time(13) if key in _US_EARLY_CLOSES[day.year] else time(16)
 
 
 def next_paper_session(ticker, selected_at, now):

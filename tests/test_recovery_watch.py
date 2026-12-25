@@ -99,6 +99,36 @@ def test_missing_daily_close_uses_matching_regular_close_only(incomplete_daily,t
     assert recovery_prices.fetch_daily("SPY",end).Close.iloc[-1] == 689.
 
 
+@pytest.mark.parametrize("day,utc_time,accepted", [
+    ("2026-12-24", "17:59:59", False),
+    ("2026-12-24", "18:00:00", True),
+    ("2026-12-24", "18:04:59", True),
+    ("2026-12-24", "18:05:00", False),
+    ("2026-12-24", "21:00:00", False),
+    ("2026-12-23", "18:00:00", False),
+    ("2026-12-23", "21:00:00", True),
+    ("2026-12-25", "21:00:00", False),
+    ("2026-12-26", "21:00:00", False),
+    ("2026-11-27", "18:00:01", True),
+    ("2027-12-24", "18:00:01", False),
+    ("2028-07-03", "17:00:01", True),  # summer time in New York
+    ("2029-01-03", "21:00:01", False),
+])
+def test_spy_recovery_respects_exchange_close(incomplete_daily, tmp_path, day, utc_time, accepted):
+    end = date.fromisoformat(day)
+    data = incomplete_daily
+    data["timestamp"][-1] = int(datetime.fromisoformat(day+"T14:30:00+00:00").timestamp())
+    data["timestamp"][0] = data["timestamp"][-1] - 86400
+    data["meta"]["regularMarketTime"] = int(datetime.fromisoformat(day+"T"+utc_time+"+00:00").timestamp())
+    folder, gaps = recovery_prices.collect(["SPY"], end, tmp_path)
+    if accepted:
+        assert not gaps
+        assert recovery_prices.read_bars(folder, "SPY").Close.iloc[-1] == pytest.approx(688.57)
+    else:
+        assert "No verified close" in gaps["SPY"]
+        assert not (folder/"SPY.json").exists()
+
+
 @pytest.mark.parametrize("high,open_price,close,accepted",[
     (34.619301,34.59,33.74,True),       # AA high rounded to 34.619 in quote metadata.
     (34.619301,34.59,33.67,True),       # Exact low represented as 33.669998 in binary32.
