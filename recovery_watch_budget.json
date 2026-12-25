@@ -1,7 +1,7 @@
 {
   "months": {
     "2026-11": 1683504,
-    "2026-12": 1158459
+    "2026-12": 1186417
   },
   "days": {
     "2026-11-23": [
@@ -60,7 +60,8 @@
     ],
     "2026-12-25": [
       "KRMN",
-      "NXT"
+      "NXT",
+      "ALAB"
     ]
   },
   "note": "Conservative USD 0.50 opening allowance used for earlier November recovery pilots. Values are USD millionths.",
@@ -126,7 +127,8 @@
     "31db106d09de300401b6d535b444094e2dbe1c2834fbd27ca0142b303c570f3c": "2026-12-24",
     "d5ba27235591c9a7cbed68e7d89c84b0f4e57527e4e96c56046558db5c951984": "2026-12-24",
     "e50fcb390a8c0c7e31e4ff440bd0469917faa869aea1f600788c8c280751a7d1": "2026-12-25",
-    "e1bb5e2b72ba1106497c6356a00623bc0bbc45999bfa076e5dec0a3513599925": "2026-12-25"
+    "e1bb5e2b72ba1106497c6356a00623bc0bbc45999bfa076e5dec0a3513599925": "2026-12-25",
+    "64f6ee4601cb8ff8bce5ff7f2bb4455b3ddbe2b555f4869209a9d8f743c1df6d": "2026-12-25"
   },
   "metered": {
     "2026-12": {
