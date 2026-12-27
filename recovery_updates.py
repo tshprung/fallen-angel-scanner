@@ -16,6 +16,7 @@ def snapshot(row, session, technical=None):
     note = row.get("release_context") or {}
     context = row.get("business_context") or {}
     _, driver, risks, outside = findings(row)
+    drop = (row.get("outside") or {}).get("findings", {}).get("drop")
     sources = [note.get("source"), note.get("notice"), *row.get("sources", [])]
     # Compare dates and categories, never the phrasing of regenerated summaries.
     dates = [day for pair in sources if pair for day in re.findall(r"\d{4}-\d{2}-\d{2}", pair[0])]
@@ -23,6 +24,7 @@ def snapshot(row, session, technical=None):
                 drop30=row.get("drop", 0) <= -30, quarter=context.get("quarter"),
                 filing=max(dates, default=None), driver=bool(driver), risk=bool(risks),
                 outside=max((r["published"] for r in outside if r.get("published")), default=None),
+                drop_report=drop["published"] if drop else None,
                 debt_update=bool(note.get("debt_update")), cash_burn=bool(row.get("negative_cash_flow")),
                 signal=(technical or {}).get("signal"), issuer=row.get("issuer_website"),
                 falling=(row.get("closing_trend") or {}).get("falling"))
@@ -31,6 +33,8 @@ def snapshot(row, session, technical=None):
 def changes(previous, current, row):
     """Compare with the last substantial mention, so small moves can accumulate."""
     updates = []
+    if current["drop_report"] and current["drop_report"] > (previous.get("drop_report") or ""):
+        updates.append("New reporting on the fall")
     for key, label in (("quarter", "New quarterly figures"), ("filing", "New company filing"),
                        ("outside", "New outside warning")):
         if current[key] and current[key] > (previous.get(key) or previous["session"]):

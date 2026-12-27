@@ -1,3 +1,4 @@
+from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 from email import policy
 from email.parser import BytesParser
@@ -7,6 +8,8 @@ import pytest
 import requests
 
 import recovery_external as web
+from recovery_digest import assessment, story
+from recovery_updates import sections
 import recovery_followup as research
 import recovery_watch as watch
 from recovery_limits import DAILY_LIMIT, MONTHLY_LIMIT, WEB_LIMIT
@@ -32,7 +35,7 @@ def response():
 def test_only_dated_sources_with_matching_category_are_kept():
     data = response()
     findings = web.parse_findings(data, TODAY, None)
-    assert list(findings) == list(web.LABELS)
+    assert list(findings) == ["customers", "competition", "regulation"]
     assert "competition" not in web.parse_findings(data, TODAY, "https://reuters.com")
     assert not web.parse_findings(data, date(2025, 1, 1), None)
     assert not web.parse_findings(data, date(2028, 1, 1), None)
@@ -45,6 +48,119 @@ def test_only_dated_sources_with_matching_category_are_kept():
     assert list(web.parse_findings(data, TODAY, None)) == ["customers"]
     data["output"].pop(0)
     assert not web.parse_findings(data, TODAY, None)
+
+
+WINDOW = ["2026-11-12", "2026-11-30"]
+NEWS = "https://www.benzinga.com/trading-ideas/movers/26/11/1234/fixture"
+FACTOR = "Profit growth may take a year longer than expected."
+
+
+def cited_answer(text, url=NEWS):
+    data = response()
+    data["output"][0]["action"]["sources"] = []
+    part = data["output"][-1]["content"][0]
+    part["text"] = text
+    start = text.index("[source]")
+    part["annotations"] = [dict(type="url_citation", start_index=start,
+                                end_index=start+8, url=url)]
+    return data
+
+
+def test_native_citation_works_without_fifth_column_and_never_crosses_lines():
+    data = cited_answer(f"drop | 2026-11-19 | mixed | Uncited explanation.\r\n"
+                        f"**drop** | 2026-11-20 | mixed | {FACTOR} [source]\r\n"
+                        "competition | 2026-11-20 | risk | No evidence on this line.")
+    rejected = Counter()
+    got = web.parse_findings(data, TODAY, None, window=WINDOW, rejected=rejected)
+    assert list(got) == ["drop"]
+    assert got["drop"]["url"] == NEWS and got["drop"]["finding"] == FACTOR
+    assert rejected == {"unmatched_citation": 2}
+    assert not web.parse_findings(data, TODAY, "https://benzinga.com", window=WINDOW)
+
+
+def test_markdown_and_plain_links_require_exact_metadata_even_with_four_fields():
+    data = response()
+    part = data["output"][-1]["content"][0]
+    for suffix in (f"[report]({URLS[1]})", URLS[1]):
+        part["text"] = f"competition | 2026-11-20 | risk | A rival won the bid. {suffix}"
+        assert web.parse_findings(data,TODAY,None)["competition"]["finding"] == "A rival won the bid."
+        part["text"] = part["text"].replace(URLS[1], URLS[1]+"-unverified")
+        assert not web.parse_findings(data,TODAY,None)
+
+
+def test_citation_spanning_two_lines_is_not_assigned_to_either():
+    data = cited_answer(f"drop | 2026-11-20 | mixed | {FACTOR} [source]\n"
+                        "competition | 2026-11-20 | risk | A rival won the bid.")
+    data["output"][-1]["content"][0]["annotations"][0]["end_index"] += 4
+    assert not web.parse_findings(data, TODAY, None, window=WINDOW)
+
+
+@pytest.mark.parametrize("published,window", [
+    ("2026-11-11", WINDOW), ("2026-12-01", WINDOW), ("2026-11-20", None),
+    ("2026-12-22", WINDOW), ("unknown", WINDOW),
+])
+def test_drop_requires_reporting_within_this_decline(published, window):
+    data = cited_answer(f"drop | {published} | mixed | {FACTOR} | [source]")
+    assert not web.parse_findings(data, TODAY, None, window=window)
+
+
+@pytest.mark.parametrize("url", [
+    "https://www.benzinga.com/pressreleases/26/11/1234/issuer",
+    "https://www.investing.com/analysis/opinion-123",
+    "https://www.investing.com/news/stock-market-news/earnings-call-transcript-123",
+    "https://www.reuters.com/press-release/fixture",
+    "https://www.benzinga.com.example.org/trading-ideas/movers/26/11/1234/fixture",
+    "https://www.g2.com/products/fixture/reviews",
+])
+def test_drop_excludes_non_reporting_sources(url):
+    data = cited_answer(f"drop | 2026-11-20 | mixed | {FACTOR} | [source]", url)
+    assert not web.parse_findings(data, TODAY, None, window=WINDOW)
+
+
+def test_new_report_explains_wait_once_and_is_not_reused_for_another_fall():
+    data = cited_answer(f"drop | 2026-11-20 | mixed | {FACTOR} | [source]")
+    def lookup(row, today):
+        return web.parse_findings(data, today, None, window=web.drop_window(row,today))
+    cache, history = {}, {}
+    row = dict(ticker="ABC", peak_day=WINDOW[0], day=WINDOW[1], latest_day="2026-12-20")
+    rows = {"ABC":row}
+    sections(rows, {}, "2026-12-18", history)
+    web.enrich(rows,cache,TODAY,lookup)
+    assert cache["ABC"]["window"] == WINDOW
+    result = "".join(sections(rows, {}, "2026-12-21", history)[0])
+    assert "What changed" in result and "Possible reason" in result
+    assert FACTOR in result and NEWS in result and "Now Wait" in result
+    assert "Still waiting" in "".join(sections(rows, {}, "2026-12-22", history)[0])
+    assert "Research hold" in story(dict(row,hold="Review debt."))
+    assert assessment(dict(row,negative_cash_flow=True))[0] == "Skip"
+    row["day"] = "2026-12-04"
+    web.enrich(rows,cache,TODAY+timedelta(days=1),lookup)
+    assert not row["outside"]["findings"] and FACTOR not in story(row)
+    assert "drop" in cache["ABC"]["findings"]
+
+
+def test_later_business_news_can_add_context_but_never_explain_an_earlier_decline():
+    text = "New customer orders may lift sales next year."
+    data = cited_answer(f"competition | 2026-12-10 | support | {text} | [source]",
+                        "https://www.furnituretoday.com/retail/fixture/")
+    info = web.parse_findings(data,TODAY,None,window=WINDOW)
+    row = dict(ticker="ABC",outside={"findings":info},latest_close=60.,stable_reference=100.)
+    assert text in story(row) and "Possible reason" not in story(row)
+    assert assessment(row) == ("Wait","No clear reason for recovery yet")
+
+
+@pytest.mark.parametrize("reply,reason", [
+    ("NO_EVIDENCE","no_evidence"), ("","empty_answer"), ("private raw text","format"),
+    ("competition | 2026-11-20 | risk | A rival won the bid. | https://example.com/a","unmatched_citation"),
+])
+def test_empty_search_diagnostics_expose_only_counters(monkeypatch, capsys, reply, reason):
+    data = response()
+    data["output"][-1]["content"][0]["text"] = reply
+    monkeypatch.setattr(web,"Wallet",lambda:None)
+    monkeypatch.setattr(web,"charged_request",lambda *a,**kw:data)
+    assert not web.search({"ticker":"ABC"},TODAY)
+    output = capsys.readouterr().out
+    assert reason in output and "private raw" not in output and "https://" not in output
 
 
 @pytest.mark.parametrize("url", [
@@ -162,11 +278,16 @@ def test_search_reserves_reconciles_and_prevents_rebilling(monkeypatch):
         payload = kwargs["json"]
         assert payload["max_tool_calls"] == 3 and payload["tool_choice"] == "required"
         assert payload["include"] == ["web_search_call.action.sources"]
+        allowed = payload["tools"][0]["filters"]["allowed_domains"]
+        assert 0 < len(allowed) <= 100 and "gov" not in allowed
+        assert {"reuters.com","ftc.gov","g2.com","defensenews.com"} <= set(allowed)
+        assert all(day in payload["input"] for day in WINDOW)
         assert "PRIVATE" not in str(payload)
         return Stub()
 
     monkeypatch.setattr(research.requests, "post", post)
-    row = dict(ticker="TEST", name="Example", business_summary="PRIVATE")
+    row = dict(ticker="TEST", name="Example", business_summary="PRIVATE",
+               peak_day=WINDOW[0],day=WINDOW[1],latest_day="PRIVATE",issuer_website="PRIVATE")
     assert len(web.search(row, TODAY)) == 3
     assert wallet.ledger["months"][month] == 12850
     assert wallet.ledger["metered"][month]["web"] == 12850
