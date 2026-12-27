@@ -121,12 +121,16 @@ def story(row, technical=None, *, updates=(), pattern=False):
         if prior:
             title += f" · {prior/price-1:+.1%} back to ${prior:,.2f}"
     held = reason == "Research hold"
+    evidence = (row.get("outside") or {}).get("findings", {})
+    drop = evidence.get("drop")
     parts = []
     if updates:
         title += " · " + ("Your price pattern" if pattern else "Outside your pattern")
         parts.extend(updates[:2])
     if prior and not pattern and not held and verdict != "Skip" and -30 < row.get("drop", 0) < 0:
         parts.append(f"The initial fall was {abs(row['drop']):.1f}%, below your 30% mark.")
+    if drop and not held:
+        parts.append(f"Possible reason for the fall ({drop['published']}) — {drop['finding']}")
     if updates and verdict == "Skip":
         # A downgrade belongs up front, with the main risk and the new verdict.
         if risks:
@@ -147,8 +151,12 @@ def story(row, technical=None, *, updates=(), pattern=False):
         parts.append(summary.get("business_change") or note.get("change") or business_line(context))
         if risks:
             parts.append(risks[0]["reason"])
-        if external:
-            parts.append(external[0]["finding"])
+        warning = next((item for item in external if item is not drop), None)
+        if warning:
+            parts.append(warning["finding"])
+        elif not drop and evidence and not risks and verdict != "Skip":
+            # One short piece of context, never a recovery driver or an upgrade.
+            parts.append(next(iter(evidence.values()))["finding"])
         if row.get("negative_cash_flow"):
             parts.append("Operations used more cash than they brought in over the past year.")
         if note.get("debt_update"):
@@ -197,7 +205,7 @@ def story(row, technical=None, *, updates=(), pattern=False):
     for source in sources:
         if source and source[1].startswith("https://www.sec.gov/Archives/edgar/data/"):
             links[source[1]] = source[0]
-    for topic, item in (row.get("outside") or {}).get("findings", {}).items():
+    for topic, item in evidence.items():
         if accepted_host(topic, item["url"], row.get("issuer_website")):
             links[item["url"]] = item["host"]
     links_html = " · ".join(f'<a href="{escape(url,quote=True)}">{escape(label)}</a>'
