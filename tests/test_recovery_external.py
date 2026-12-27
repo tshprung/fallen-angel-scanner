@@ -192,7 +192,7 @@ def test_ten_issuers_rotating_cache_and_visible_citations(tmp_path):
             usage_lookup=lambda: "Scanner budget sample.")[1]
 
     assert DAILY_LIMIT == watch.DAILY_LIMIT == research.DAILY_LIMIT == 10
-    assert WEB_LIMIT == 4 and MONTHLY_LIMIT == 3_000_000
+    assert WEB_LIMIT == 4 and MONTHLY_LIMIT == 5_000_000
     order = run(TODAY)
     assert filings == [f"T{i}" for i in range(10)]
     assert order == filings[WEB_LIMIT:] + filings[:WEB_LIMIT]
@@ -291,7 +291,7 @@ def test_search_reserves_reconciles_and_prevents_rebilling(monkeypatch):
     assert len(web.search(row, TODAY)) == 3
     assert wallet.ledger["months"][month] == 12850
     assert wallet.ledger["metered"][month]["web"] == 12850
-    assert "$0.013" in research.usage_line(now)
+    assert "$0.013 of $5.00" in research.usage_line(now)
     with pytest.raises(SourceUnavailable):
         web.search(row, TODAY)
     wallet.ledger["months"][month] = MONTHLY_LIMIT - web.RESERVE + 1
