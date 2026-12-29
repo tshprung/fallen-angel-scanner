@@ -1,7 +1,7 @@
 {
   "months": {
     "2026-11": 1683504,
-    "2026-12": 1386217
+    "2026-12": 1413953
   },
   "days": {
     "2026-11-23": [
@@ -65,7 +65,8 @@
       "LZB"
     ],
     "2026-12-29": [
-      "RSI"
+      "RSI",
+      "ECG"
     ]
   },
   "note": "Conservative USD 0.50 opening allowance used for earlier November recovery pilots. Values are USD millionths.",
@@ -137,7 +138,8 @@
     "f01d8a0e23557c8120e64439e0b06be6e108f0a68671ab2c583b6629ca59239e": "2026-12-25",
     "23124651a854f44a5f62431c30c4d70eae6816b68883965d900301be1af65d4c": "2026-12-25",
     "82d00573004802ea2482a4329f04dfc1a8c93e3cd1a929d8fb2c140958800df0": "2026-12-25",
-    "4cc8d4545f60cec76dd46dc03a416872a01ccb6a4ed25b673aa639ce3a1acd3d": "2026-12-29"
+    "4cc8d4545f60cec76dd46dc03a416872a01ccb6a4ed25b673aa639ce3a1acd3d": "2026-12-29",
+    "7806d4ca7b4897b17e50a2db38b83224f82176b675c446dc3010f27543779496": "2026-12-29"
   },
   "metered": {
     "2026-12": {
