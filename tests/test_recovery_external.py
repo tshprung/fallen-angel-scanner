@@ -163,6 +163,74 @@ def test_empty_search_diagnostics_expose_only_counters(monkeypatch, capsys, repl
     assert reason in output and "private raw" not in output and "https://" not in output
 
 
+@pytest.mark.parametrize("site,article", [
+    ("enr.com","/articles/1234-labor-shortage"),
+    ("www.constructiondive.com","/news/project-delays/12345/"),
+    ("www.massdevice.com","/hospital-purchases-accelerate/"),
+    ("www.legalsportsreport.com","/285300/analysts-cut-betrivers-parent-targets-after-growth-slows/"),
+    ("uk.investing.com","/news/stock-market-news/project-costs-delay-profits-93CH-4995530"),
+    ("ca.investing.com","/news/stock-market-news/project-costs-delay-profits-123"),
+])
+def test_industry_reporting_still_requires_matching_metadata_and_topic(site, article):
+    url = "https://" + site + article
+    data = cited_answer("competition | 2026-11-20 | mixed | Consumer demand has slowed. [source]", url)
+    assert web.parse_findings(data,TODAY,None)["competition"]["host"] == site
+    assert not web.parse_findings(data,TODAY,"https://"+site)
+    assert not web.accepted_host("regulation",url,None)
+    data["output"][-1]["content"][0]["annotations"] = []
+    assert not web.parse_findings(data,TODAY,None)
+
+
+@pytest.mark.parametrize("url", [
+    "https://uk.investing.com/news/stock-market-news/earnings-call-transcript-123",
+    "https://ca.investing.com/news/press-releases/market-news-123",
+    "https://www.enr.com/sponsored-content/corporate-pitch",
+    "https://www.legalsportsreport.com/285300/free-bonus-picks/",
+    "https://promo.legalsportsreport.com/285300/offer/",
+    "https://www.constructiondive.com/press-release/project-win/12345/",
+])
+def test_trade_sources_do_not_admit_promotions_or_transcripts(url):
+    assert not web.accepted_host("drop",url,None)
+    assert not web.accepted_host("competition",url,None)
+
+
+def test_fresh_search_failures_are_counted_per_stock_without_repeating_old_failures(monkeypatch, capsys):
+    from recovery_updates import coverage_line
+    tickers = {"AAA":"Engineering & Construction", "BBB":"Medical Devices",
+               "CCC":"Engineering & Construction", "DDD":"Gambling"}
+    rows = {t:dict(ticker=t,industry=industry) for t,industry in tickers.items()}
+    calls = []
+    def request(payload, ticker, *args, **kwargs):
+        calls.append(ticker)
+        site = {"AAA":"constructiondive.com", "BBB":"massdevice.com",
+                "CCC":"enr.com", "DDD":"legalsportsreport.com"}[ticker]
+        assert site in payload["tools"][0]["filters"]["allowed_domains"]
+        assert site in web.research_focus(tickers[ticker]) and site in payload["input"]
+        if ticker == "AAA":
+            return cited_answer("drop | 2026-11-20 | mixed | A key project was delayed. [source]",
+                                "https://www.investing.com/news/transcripts/private-path")
+        if ticker == "BBB":
+            return cited_answer("regulation | 2026-11-20 | risk | Sales approval delayed. [source]",
+                                "https://www.medtechdive.com/news/private-path")
+        data = response()
+        data["output"][-1]["content"][0]["text"] = "NO_EVIDENCE"
+        return data
+    for row in rows.values():
+        row.update(peak_day=WINDOW[0],day=WINDOW[1])
+    monkeypatch.setattr(web,"Wallet",lambda:None)
+    monkeypatch.setattr(web,"charged_request",request)
+    cache = {}
+    web.enrich(rows,cache,TODAY)
+    output = capsys.readouterr().out
+    assert "source_policy.drop.excluded_material" in output
+    assert "source_policy.regulation.topic_mismatch" in output and "private-path" not in output
+    assert "0 with usable sources" in coverage_line(rows)
+    assert "2 had sources rejected, 2 found no evidence" in coverage_line(rows)
+    web.enrich(rows,cache,TODAY + timedelta(days=1))
+    assert "Fresh searches" not in coverage_line(rows)
+    assert calls == list(tickers)
+
+
 @pytest.mark.parametrize("url", [
     "https://agency.gov.example.org/doc", "https://evil.gov@other.com/a",
     "http://ftc.gov/a", "https://www.sec.gov/Archives/edgar/data/123/filing",

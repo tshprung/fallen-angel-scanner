@@ -102,6 +102,18 @@ def debt_line(context):
     return f"It reported {amount(debt)} in borrowings and {amount(cash)} in cash."
 
 
+def operating_line(context, summary, note):
+    """Keep adverse comparable results visible even if the release highlights growth."""
+    narrative = summary.get("business_change") or note.get("change")
+    if not narrative:
+        return business_line(context)
+    if context.get("sales_growth") is not None and context["sales_growth"] < 0:
+        return business_line(context)
+    if context.get("operating_warning"):
+        return narrative.rstrip(".") + ". " + context["operating_warning"]
+    return narrative
+
+
 def story(row, technical=None, *, updates=(), pattern=False):
     """Build one paragraph. Avoid treating company news as proof of a stock move."""
     ticker = row["ticker"]
@@ -127,10 +139,14 @@ def story(row, technical=None, *, updates=(), pattern=False):
     if updates:
         title += " · " + ("Your price pattern" if pattern else "Outside your pattern")
         parts.extend(updates[:2])
-    if prior and not pattern and not held and verdict != "Skip" and -30 < row.get("drop", 0) < 0:
-        parts.append(f"The initial fall was {abs(row['drop']):.1f}%, below your 30% mark.")
     if drop and not held:
         parts.append(f"Possible reason for the fall ({drop['published']}) — {drop['finding']}")
+    elif not held and verdict != "Skip" and row.get("drop", 0) < 0:
+        # Both percentages use the peak-to-alert period, even after a later rebound.
+        if row.get("peer") and row.get("peer_move") is not None and row.get("peak_day") and row.get("day"):
+            title += f" · At alert {row['drop']:+.1f}% vs sector fund {row['peer_move']:+.1f}%"
+        elif prior and not pattern and row["drop"] > -30:
+            parts.append(f"The initial fall was {abs(row['drop']):.1f}%, below your 30% mark.")
     if updates and verdict == "Skip":
         # A downgrade belongs up front, with the main risk and the new verdict.
         if risks:
@@ -138,7 +154,7 @@ def story(row, technical=None, *, updates=(), pattern=False):
         elif row.get("negative_cash_flow"):
             parts.append("Operations used more cash than they brought in over the past year.")
         else:
-            parts.append(note.get("change") or business_line(context))
+            parts.append(operating_line(context, summary, note))
     elif held:
         parts.append(note.get("warning") or row.get("hold") or row.get("brief") or "Review required.")
         if row.get("newer_results") and note.get("change"):
@@ -148,7 +164,7 @@ def story(row, technical=None, *, updates=(), pattern=False):
             if note.get("watch"):
                 parts.append(note["watch"])
     else:
-        parts.append(summary.get("business_change") or note.get("change") or business_line(context))
+        parts.append(operating_line(context, summary, note))
         if risks:
             parts.append(risks[0]["reason"])
         warning = next((item for item in external if item is not drop), None)

@@ -130,19 +130,22 @@ def operating_readout(growth, margins):
     old, new = margins
     sales = "Sales rose" if growth > 0 else "Sales fell" if growth < 0 else "Sales were flat"
     if new < 0:
-        view = sales + ". Operations remain loss-making." if old < 0 else sales + ". Operations turned loss-making."
+        view = "Operations remain loss-making." if old < 0 else "Operations turned loss-making."
         watch = "Watch for an operating profit."
     elif old < 0 < new:
-        view = sales + ". Operations returned to profit."
+        view = "Operations returned to profit."
         watch = "Check if profitability holds next quarter."
     elif old-new >= .01:
-        view = sales + ". Profit per dollar of sales fell."
+        view = "Profit per dollar of sales fell."
         watch = "Check for a margin recovery."
     elif new-old >= .01:
-        view = sales + ". Profit per dollar of sales improved."
+        view = "Profit per dollar of sales improved."
     else:
-        view = sales + ". Operating margin changed little."
-    return {"readout":view, "watch":watch}
+        view = "Operating margin changed little."
+    result = {"readout":sales + ". " + view, "watch":watch}
+    if new < 0 or old-new >= .01:
+        result["operating_warning"] = view
+    return result
 
 
 def peer_choices(ticker, industry):

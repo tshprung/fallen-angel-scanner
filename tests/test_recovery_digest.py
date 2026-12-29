@@ -111,6 +111,27 @@ def test_later_results_can_explain_a_hold_without_clearing_it(tmp_path):
     assert "Interesting" not in text and "Possible" not in text
 
 
+def test_release_cannot_mask_worsening_operating_results_or_a_relative_fall():
+    from recovery_business import operating_readout
+    row = example()
+    row["release_context"]["change"] = "Sales rose because new products sold well."
+    row["business_context"].update(operating_readout(.092,(.08,.024)),sales_growth=.092)
+    row.update(peak_day="2025-12-03",day="2025-12-17",drop=-31.34,
+               peer="XLV",peer_move=-6.5,latest_close=72.)
+    text = story(row)
+    assert "Profit per dollar of sales fell" in text
+    assert "new products sold well" in text
+    assert "At alert -31.3% vs sector fund -6.5%" in text
+    row.update(peer_move=3.0)
+    assert "sector fund +3.0%" in story(row)
+    row.update(peer_move=None)
+    assert "sector fund" not in story(row)
+    row["business_context"].update(operating_readout(-.146,(.117,.06)),sales_growth=-.146)
+    assert "Sales fell" in story(row) and "Sales rose" not in story(row)
+    row.update(hold="Confirm debt.")
+    assert "Confirm debt" in story(row) and "Sales rose" not in story(row)
+
+
 def test_repeat_watchlist_release_cannot_bypass_a_new_results_hold(tmp_path):
     row = example()
     note = row.pop("release_context")

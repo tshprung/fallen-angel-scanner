@@ -76,11 +76,16 @@ def coverage_line(companies):
     outside = [r.get("outside") or {} for r in companies.values()]
     counts = [sum(o.get("run") == kind for o in outside) for kind in ("fresh","reused","unfinished")]
     useful = sum(bool(o.get("findings")) for o in outside)
+    gaps = [r.get("web_gap") for r in companies.values() if (r.get("outside") or {}).get("run") == "fresh"]
+    reasons = [f"{gaps.count(code)} {label}" for code, label in
+               (("source_rejected", "had sources rejected"), ("no_evidence", "found no evidence"),
+                ("other", "had unusable answers")) if code in gaps]
+    detail = " Fresh searches — " + ", ".join(reasons) + "." if reasons else ""
     filings = sum(bool(r.get("business_summary") or (r.get("release_context") or {}).get("durability"))
                   for r in companies.values())
     return (f"AI filing reviews available for {filings} of {len(companies)} companies reviewed. "
             f"Web checks · {counts[0]} fresh · {counts[1]} reused · {counts[2]} unfinished. "
-            f"{useful} with usable sources.")
+            f"{useful} with usable sources." + detail)
 
 
 def sections(companies, support, session, history):
