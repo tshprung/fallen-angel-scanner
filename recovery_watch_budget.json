@@ -1,7 +1,7 @@
 {
   "months": {
     "2026-11": 1683504,
-    "2026-12": 1573818
+    "2026-12": 1598583
   },
   "days": {
     "2026-11-23": [
@@ -72,7 +72,8 @@
       "CRK"
     ],
     "2026-12-30": [
-      "GWRE"
+      "GWRE",
+      "PLAB"
     ]
   },
   "note": "Conservative USD 0.50 opening allowance used for earlier November recovery pilots. Values are USD millionths.",
@@ -153,7 +154,8 @@
     "78759d1bb829be94999e0898a92ec4b8377412cc5d4158362e1afb6a51a95cd0": "2026-12-29",
     "1eb8a902c32cca621755a452d0e8e02b1d1348df37b27e09dff193f4a3aea42e": "2026-12-29",
     "63311a8daeeee552b622fc7772cda1058654393146a41e8dde6b571617e9c086": "2026-12-29",
-    "f152688bce652398530aa358a8e96eb1d02aa2d62af7256bca674a85b483928d": "2026-12-30"
+    "f152688bce652398530aa358a8e96eb1d02aa2d62af7256bca674a85b483928d": "2026-12-30",
+    "775a35d6ffe622530e9027dc84b6a42da66c9838106f5e51f67fb3d0dbbc792e": "2026-12-30"
   },
   "metered": {
     "2026-12": {
