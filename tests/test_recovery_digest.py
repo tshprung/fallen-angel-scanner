@@ -4,10 +4,11 @@ import json
 import pandas as pd
 import pytest
 
-from recovery_digest import assessment, history_band, story, story_priority
+from recovery_digest import assessment, history_band, review_window, story, story_priority
+from recovery_updates import matches_pattern, sections
 from recovery_durability import checked_review
 from recovery_prices import recovery_context
-from recovery_watch import compose_digest, ranked, watchlist_priority
+from recovery_watch import compose_digest, meets_recovery_goal, ranked, watchlist_priority
 
 
 SOURCE = ("Results", "https://www.sec.gov/Archives/edgar/data/1/results.htm")
@@ -30,6 +31,93 @@ def example(years=(110, 110, 110, 110, 110), claim=DRIVER):
                 business_context=dict(financing="Borrowings $0.", borrowing=0, leases=0, cash=50e6,
                                       profitable_and_generating_cash=True,
                                       readout="Orders slowed.", watch="Check the next quarter."))
+
+
+def timed(stamp="March 31, 2026", sentence="We expect the new plant to start shipping on {}."):
+    passage = sentence.format(stamp)
+    raw = dict(status="documented", reason="The new plant will supply more customers.",
+               evidence=passage, milestone_date=stamp)
+    row = dict(example(), latest_day="2025-12-31", stable_reference=91.)
+    row["durability"] = checked_review({"durability":{"recovery_driver":raw}}, [(*SOURCE, passage)])
+    return row
+
+
+def test_price_room_uses_current_basis_and_unrounded_threshold():
+    exact = timed()
+    assert meets_recovery_goal(exact) and matches_pattern(exact)
+    assert review_window(exact) == "near"
+    below = dict(exact, stable_reference=90.999)
+    assert not meets_recovery_goal(below) and not matches_pattern(below)
+    assert not matches_pattern(dict(exact, latest_close=64.57, stable_reference=83.66))
+    for quote in [{"price":70.01, "stable_reference":91.}, {"price":70.}]:
+        assert review_window(dict(exact,quote=quote)) is None
+
+
+@pytest.mark.parametrize("stamp,expected", [
+    ("December 31, 2025", None), ("2026-01-01","near"), ("Jan. 2026","near"),
+    ("February 30, 2026",None), ("March 2026","near"), ("April 1, 2026",None),
+    ("Q1 2026",None), ("",None),
+])
+def test_milestone_timing_boundaries(stamp, expected):
+    assert review_window(timed(stamp)) == expected
+
+
+@pytest.mark.parametrize("sentence", [
+    "The company expects to report earnings on {}.",
+    "The plant will not open in {}.",
+    "We expect operations after {}.",
+    "Operations started in {}.",
+    "We expect to open between {} and April 2026.",
+    "The new plant will open soon. We met on {}.",
+])
+def test_ambiguous_dates_do_not_promote_a_driver(sentence):
+    assert review_window(timed("January 2026",sentence)) is None
+
+
+def test_timing_must_be_in_the_matched_passage():
+    raw = dict(status="documented", reason=DRIVER, evidence=DRIVER, milestone_date="January 2026")
+    review = checked_review({"durability":{"recovery_driver":raw}}, [(*SOURCE, DRIVER+" January 2026")])
+    assert review["checks"]["recovery_driver"]["status"] == "documented"
+    assert review_window(dict(timed(),durability=review)) is None
+
+
+def test_dated_driver_never_clears_risk_or_missing_checks():
+    row = timed()
+    for change in (dict(hold="Review debt"), dict(drop=-29.9), dict(negative_cash_flow=True),
+                   dict(closing_trend={"falling":True,"two_higher":True}),
+                   dict(release_context={"debt_update":True}), dict(price_context={}),
+                   dict(business_context=dict(row["business_context"], operating_warning="Margins fell.")),
+                   dict(outside={"findings":{"regulation":{"signal":"risk"}}})):
+        assert review_window(dict(row, **change)) is None
+
+
+def test_rank_and_digest_prioritize_timed_30_over_undated_50_then_expire(tmp_path):
+    fast = dict(timed(), quote={"price":70., "stable_reference":91.})
+    slow = dict(example(), ticker="LONG", stable_reference=105.)
+    assert review_window(slow) == "longer"
+    assert story_priority(fast) > story_priority(slow)
+    for key, value in [("early",{"rows":[]}),("followup",{"rows":[slow,fast]}),
+                       ("coverage",{"date":"2025-12-31"})]:
+        (tmp_path/(key+".json")).write_text(json.dumps(value))
+    order, history = [], {}
+    compose_digest(tmp_path, datetime(2026,1,1,1,tzinfo=timezone.utc), history=history,
+                   external_lookup=lambda rows: order.extend(rows))
+    assert order == ["ABC","LONG"]
+    body = (tmp_path/"digest.html").read_text(encoding="utf-8")
+    assert body.index("Next 2–3 months") < body.index("Longer watch")
+    assert "+30% needs $91.00" in body and "milestone expected March 31, 2026" in body
+    assert SOURCE[1] in body and "No stock passed" not in body
+    expired = "".join(sections({"ABC":fast}, {}, "2026-03-31", history)[0])
+    assert "No longer meets" in expired and "No stock passed" in expired
+    assert "milestone expected" not in expired
+
+
+def test_early_bounce_breaks_a_tie_without_creating_a_timed_case():
+    row = example()
+    turn = dict(row, ticker="TURN",closing_trend={"falling":False,"two_higher":True})
+    assert ranked([row,turn])[0] == turn
+    assert story_priority(turn) > story_priority(row)
+    assert not review_window(turn)
 
 
 def test_full_years_count_adjusted_sessions_and_distinguish_brief_price_peak():

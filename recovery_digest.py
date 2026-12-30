@@ -1,8 +1,23 @@
 """Short explanations for human review, separate from the full evidence report."""
 from html import escape
+from math import isclose
+from calendar import monthrange
+from datetime import date
 
 from recovery_business import amount
 from recovery_external import accepted_host
+
+
+def has_room(price, prior, percent=30):
+    """Compare the unrounded scenario, allowing only floating-point roundoff."""
+    if not price or price <= 0 or not prior:
+        return False
+    hurdle = price * (100 + percent) / 100
+    return prior >= hurdle or isclose(prior, hurdle, rel_tol=1e-12)
+
+
+def matches_pattern(row):
+    return row.get("drop", 0) <= -30 and has_room(*prices(row))
 
 
 def history_band(row):
@@ -59,10 +74,35 @@ def assessment(row):
         return "Wait", "No clear reason for recovery yet"
     if "borrowing" not in context or not chart or not history.get("five_year_days"):
         return "Wait", "Incomplete checks"
-    if (prior >= price * 1.4 and history_band(row) > 0 and not chart.get("falling")
-            and context.get("profitable_and_generating_cash")):
+    if (has_room(price, prior) and history_band(row) > 0 and chart.get("falling") is False
+            and context.get("profitable_and_generating_cash") and not context.get("operating_warning")):
         return "Interesting", "Worth a closer look"
     return "Possible", "Second tier"
+
+
+def review_window(row, session=None):
+    """Rank the timing of an issuer milestone, never the timing of a return."""
+    if assessment(row)[0] != "Interesting" or not matches_pattern(row):
+        return None
+    driver = findings(row)[0]["checks"]["recovery_driver"]
+    if driver.get("milestone_date"):
+        try:
+            today = date.fromisoformat(row.get("review_date") or session or row.get("latest_day"))
+            start = date.fromisoformat(driver["earliest"])
+            end = date.fromisoformat(driver["latest"])
+        except (KeyError, ValueError, TypeError):
+            return None
+        year, month = divmod(today.month + 2, 12)
+        year += today.year
+        month += 1
+        deadline = date(year, month, min(today.day, monthrange(year, month)[1]))
+        if today < start <= end <= deadline:
+            return "near"
+        if start <= today:
+            return None
+    if has_room(*prices(row), percent=50):
+        return "longer"
+    return None
 
 
 def story_priority(row):
@@ -73,10 +113,12 @@ def story_priority(row):
     context = row.get("business_context") or {}
     note = row.get("release_context") or {}
     financing = "borrowing" in context and not note.get("debt_update")
-    return ({"Interesting": 3, "Possible": 2, "Wait": 1, "Skip": 0}[verdict],
+    chart = row.get("closing_trend") or {}
+    return ({"near": 2, "longer": 1, None: 0}[review_window(row)],
+            {"Interesting": 3, "Possible": 2, "Wait": 1, "Skip": 0}[verdict],
             reason != "Research hold", not external, bool(row.get("support_alert")),
             bool(driver), history_band(row), financing,
-            bool(price and prior and prior >= 1.4 * price))
+            has_room(price, prior), bool(chart.get("two_higher")), bool(chart.get("above_average")))
 
 
 def business_line(context):
@@ -114,7 +156,7 @@ def operating_line(context, summary, note):
     return narrative
 
 
-def story(row, technical=None, *, updates=(), pattern=False):
+def story(row, technical=None, *, updates=(), pattern=False, window=None):
     """Build one paragraph. Avoid treating company news as proof of a stock move."""
     ticker = row["ticker"]
     name = row.get("name")
@@ -139,6 +181,14 @@ def story(row, technical=None, *, updates=(), pattern=False):
     if updates:
         title += " · " + ("Your price pattern" if pattern else "Outside your pattern")
         parts.extend(updates[:2])
+    if window == "near":
+        stamp = review["checks"]["recovery_driver"]["milestone_date"]
+        title += f" · +30% needs ${price*1.3:,.2f}"
+        parts.append(f"Company milestone expected {stamp}")
+    elif window == "longer":
+        parts.append("Longer watch. No confirmed milestone in the next three months")
+    elif verdict == "Interesting":
+        parts.append("No confirmed near-term milestone for this setup")
     if drop and not held:
         parts.append(f"Possible reason for the fall ({drop['published']}) — {drop['finding']}")
     elif not held and verdict != "Skip" and row.get("drop", 0) < 0:
@@ -199,7 +249,8 @@ def story(row, technical=None, *, updates=(), pattern=False):
             parts.append(f"{prefix}{frequency} of closes in five years were at least 40% higher.")
     elif (row.get("closing_trend") or {}).get("falling") and verdict != "Skip":
         parts.append("The price is still trending down.")
-    elif not held and row.get("chart") and "two consecutive higher" in row["chart"]:
+    elif not held and ((row.get("closing_trend") or {}).get("two_higher")
+                       or "two consecutive higher" in (row.get("chart") or "")):
         parts.append("Two higher closes suggest an early bounce.")
     if history.get("eroding") or history.get("declining"):
         parts.append("Its typical price has fallen over several years.")
@@ -228,6 +279,8 @@ def story(row, technical=None, *, updates=(), pattern=False):
                             for url, label in links.items())
     sentences = dict.fromkeys(s.strip().rstrip(".") + "." for s in parts if s and s.strip())
     body = escape(" ".join(sentences))
-    conclusion = ("Now " if updates else "") + verdict + (" — " + reason if held or reason in ("Structural risk", "Check external risk", "Second tier") else "")
+    explain = held or reason in ("Structural risk", "Check external risk", "Second tier",
+                                 "No clear reason for recovery yet", "Incomplete checks")
+    conclusion = ("Now " if updates else "") + verdict + (" — " + reason if explain else "")
     return (f"<p><b>{escape(title)}</b> — {body} <strong>{conclusion}.</strong>"
             + (f" <small>{links_html}</small>" if links_html else "") + "</p>")

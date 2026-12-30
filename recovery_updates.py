@@ -2,13 +2,7 @@
 from html import escape
 import re
 
-from recovery_digest import assessment, findings, prices, story
-
-
-def matches_pattern(row):
-    # stable_reference is derived from the scanner's 63-session stability test.
-    price, prior = prices(row)
-    return bool(price and prior and prior >= 1.4 * price and row.get("drop", 0) <= -30)
+from recovery_digest import assessment, findings, matches_pattern, review_window, story
 
 
 def snapshot(row, session, technical=None):
@@ -21,6 +15,7 @@ def snapshot(row, session, technical=None):
     # Compare dates and categories, never the phrasing of regenerated summaries.
     dates = [day for pair in sources if pair for day in re.findall(r"\d{4}-\d{2}-\d{2}", pair[0])]
     return dict(session=session, verdict=verdict, reason=reason,
+                window=review_window(row, session), pattern=matches_pattern(row),
                 drop30=row.get("drop", 0) <= -30, quarter=context.get("quarter"),
                 filing=max(dates, default=None), driver=bool(driver), risk=bool(risks),
                 outside=max((r["published"] for r in outside if r.get("published")), default=None),
@@ -33,6 +28,10 @@ def snapshot(row, session, technical=None):
 def changes(previous, current, row):
     """Compare with the last substantial mention, so small moves can accumulate."""
     updates = []
+    if current["window"] == "near" and previous.get("window") != "near":
+        updates.append("Now on the short-term list")
+    elif previous.get("window") == "near" and current["window"] != "near":
+        updates.append("No longer meets the short-term checks")
     if current["drop_report"] and current["drop_report"] > (previous.get("drop_report") or ""):
         updates.append("New reporting on the fall")
     for key, label in (("quarter", "New quarterly figures"), ("filing", "New company filing"),
@@ -51,6 +50,8 @@ def changes(previous, current, row):
         updates.append(current["signal"])
     if matches_pattern(row) and not previous.get("drop30"):
         updates.append("The drop reached 30% and now fits your pattern")
+    elif current["pattern"] and previous.get("pattern") is False:
+        updates.append("Returning to the old price would again mean a gain of at least 30%")
     # Use the historical close re-expressed on today's split and distribution basis.
     anchor = row.get("comparison_close")
     if anchor and row.get("latest_close") and row.get("comparison_session") == previous["session"]:
@@ -90,7 +91,8 @@ def coverage_line(companies):
 
 def sections(companies, support, session, history):
     """Keep all rows in the research artifacts, even if omitted from the email."""
-    groups = {"What changed": [], "Your price pattern": [], "Other stocks to watch": []}
+    groups = {"What changed": [], "Next 2–3 months": [], "Longer watch · 50%+ to old price": [],
+              "Your price pattern": [], "Other stocks to watch": []}
     waiting, skips = [], []
     visible = 0
     for ticker, row in companies.items():
@@ -101,8 +103,9 @@ def sections(companies, support, session, history):
             prior = None
         updates = changes(prior, current, row) if prior else []
         verdict = current["verdict"]
-        pattern = matches_pattern(row)
-        row["digest_update"] = dict(verdict=verdict, matches_pattern=pattern, changes=updates)
+        pattern = current["pattern"]
+        window = current["window"]
+        row["digest_update"] = dict(verdict=verdict, matches_pattern=pattern, changes=updates, window=window)
         if prior and not updates and verdict == "Skip":
             row["digest_update"]["section"] = "omitted"
             continue
@@ -124,17 +127,23 @@ def sections(companies, support, session, history):
             row["digest_update"]["section"] = "New skips"
             continue
         group = "Your price pattern" if pattern else "Other stocks to watch"
+        if window == "near":
+            group = "Next 2–3 months"
+        elif window == "longer":
+            group = "Longer watch · 50%+ to old price"
         if updates:
             group = "What changed"
         row["digest_update"]["section"] = group
-        groups[group].append(story(row, technical, updates=updates, pattern=pattern))
+        groups[group].append(story(row, technical, updates=updates, pattern=pattern, window=window))
 
     parts = []
+    if companies and not any(r["digest_update"]["window"] == "near" for r in companies.values()):
+        parts.append("<p>No stock passed the 2–3 month checks.</p>")
     for heading, stories in groups.items():
         if stories:
             parts.append(f"<h2>{heading}</h2>")
             parts.extend(stories)
-    if not parts and companies:
+    if not any(groups.values()) and companies:
         parts.append("<p>No new or changed recovery cases today.</p>")
     if waiting:
         parts.append("<p><strong>Still waiting</strong> · " + ", ".join(waiting) + "</p>")
