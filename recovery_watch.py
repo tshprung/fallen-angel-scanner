@@ -29,7 +29,7 @@ from paper_sessions import next_paper_session
 
 from recovery_limits import DAILY_LIMIT
 from recovery_external import outside_html
-from recovery_digest import story_priority, history_band
+from recovery_digest import story_priority, history_band, has_room
 from recovery_updates import coverage_line, sections
 WATCHLIST_DROP = .15
 
@@ -313,12 +313,12 @@ def ranked(events):
         if ticker not in latest or event["day"] > latest[ticker]["day"]:
             latest[ticker] = event
     def priority(e):
-        price, reference = e.get("latest_close"), e.get("stable_reference")
-        meets_goal = bool(price and reference and reference >= price * 1.4)
+        meets_goal = meets_recovery_goal(e)
         sessions = e.get("near_reference_sessions")
         history = e.get("long_history") or {}
         repeated = history.get("years_with_three", 0) >= 2
-        return (not e.get("hold"), meets_goal, history_priority(e), history_band(e), e["day"], repeated, history.get("years_with_three", 0),
+        return (not e.get("hold"), meets_goal, history_priority(e), history_band(e),
+                bool((e.get("closing_trend") or {}).get("two_higher")), e["day"], repeated, history.get("years_with_three", 0),
                 sessions if sessions is not None else -1,
                 e["cap"], e["ticker"])
     return sorted(latest.values(), key=priority, reverse=True)
@@ -349,7 +349,7 @@ def early_batch(state, day):
 
 def meets_recovery_goal(event):
     baseline, close = event.get("stable_reference"), event.get("latest_close")
-    return bool(baseline and close and baseline >= 1.4 * close)
+    return has_room(close, baseline)
 
 
 def history_priority(event):
@@ -369,7 +369,8 @@ def watchlist_priority(event):
     median = event.get("stable_reference")
     gap = median / event["latest_close"] - 1 if median else 0
     priority = history_priority(event)
-    return (priority >= 0, bool(median), history_band(event), priority, meets_recovery_goal(event), event["day"], gap,
+    return (priority >= 0, bool(median), history_band(event), priority, meets_recovery_goal(event),
+            bool((event.get("closing_trend") or {}).get("two_higher")), gap, event["day"],
             -event["drop"], event.get("cap", 0), event["ticker"])
 
 
@@ -392,7 +393,7 @@ def watchlist_batch(events, session):
         if not baseline:
             reasons.append("no stable pre-drop range")
         elif not meets_recovery_goal(event):
-            reasons.append("less than 40% to pre-drop median")
+            reasons.append("less than 30% to pre-drop median")
         if not reasons:
             reasons.append("previously flagged recovery setup")
         rows.append(dict(event, watchlist_reason=", ".join(reasons)))
@@ -417,7 +418,7 @@ def compose(directory, kind, rows, coverage, now):
             price, reference = quote["price"], quote["stable_reference"]
             gain = 100*(reference/price-1)
             parts.append(f"<p>{money(price)} ({escape(quote['at'])}) → pre-drop median {money(reference)} "
-                         f"(<b>{gain:+.1f}%</b>). A 40% gain requires {money(price*1.4)}.</p>")
+                         f"(<b>{gain:+.1f}%</b>). +30% requires {money(price*1.3)}, +40% {money(price*1.4)}.</p>")
         else:
             parts.append("<p>Current upside unverified.</p>")
         sessions = e.get("near_reference_sessions")
@@ -470,8 +471,8 @@ def brief_company(event, technical=None):
         verdict = "🔴 Elevated risk"
     elif external_risk:
         verdict = "🔴 Check external risk"
-    elif price and reference and reference < price * 1.4:
-        verdict = "🟡 Below 40% at old median"
+    elif price and reference and not has_room(price, reference):
+        verdict = "🟡 Below 30% at old median"
     elif chart.get("falling"):
         verdict = "🔴 Wait for a turn"
     elif not reference:
@@ -603,7 +604,7 @@ def compose_digest(directory, now, last_shown=None, business_lookup=None, releas
     reviewed_tickers = set(companies)
     for ticker, event in list(companies.items()):
         quote = event.get("quote") or {}
-        if quote.get("stable_reference") and quote["stable_reference"] < 1.4 * quote["price"]:
+        if quote.get("stable_reference") and not has_room(quote.get("price"), quote["stable_reference"]):
             del companies[ticker]
     companies = dict(list(companies.items())[:DAILY_LIMIT])
     support_path = directory / "support.json"
@@ -632,11 +633,12 @@ def compose_digest(directory, now, last_shown=None, business_lookup=None, releas
         parts.append("<p>No recovery setups or watchlist leads found.</p>")
     if business_lookup and companies:
         parts.append("<p>Your pattern · about three stable months, then a fall of 30% or more, "
-                     "with at least 40% back to the old price. Historical comparisons only. "
-                     "The cause of each drop is unconfirmed.</p>")
+                     "with 30%+ back to the old price. Dates refer to business events. "
+                     "Returns and causes of price moves are unconfirmed.</p>")
         for ticker, event in companies.items():
             event["business_context"] = optional(lambda: business_lookup(ticker, now.astimezone(NY).date())) or {}
     for ticker, event in companies.items():
+        event["review_date"] = now.astimezone(NY).date().isoformat()
         limited = (event.get("watchlist_reason") or event.get("support_alert")) and not event.get("status")
         # A newer results release can explain a warning, but cannot lift the hold.
         newer = event.get("status") == "Research hold" and event.get("newer_results")

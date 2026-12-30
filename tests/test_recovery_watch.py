@@ -284,7 +284,7 @@ def test_moderate_drawdown_and_watchlist_safety():
     recovered=dict(lead,ticker="RECOVERED",latest_close=98.)
     rows=watch.watchlist_batch([lead,weak,held,stale,recovered],event["day"])
     assert [row["ticker"] for row in rows]==["LEAD","WEAK"]
-    assert rows[0]["watchlist_reason"]=="drop under 30%, less than 40% to pre-drop median"
+    assert rows[0]["watchlist_reason"]=="drop under 30%, less than 30% to pre-drop median"
     assert rows[1]["watchlist_reason"]=="drop under 30%, no stable pre-drop range"
 
 

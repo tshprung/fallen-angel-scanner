@@ -1,5 +1,7 @@
 """Evidence checks for the scheduled US digest. No network access or trade decisions."""
 import re
+from calendar import monthrange
+from datetime import date
 
 TOPICS = {
     "customer_need_5y": "Five-year demand",
@@ -23,6 +25,10 @@ of persistent impairment, otherwise unknown. Do not infer the cause of the price
 recovery_driver: documented only for a specific action or observable change already underway
 that could improve sales, costs or cash within 12 months. Explain how in one everyday sentence.
 No credit for hope, an old price, a vague forecast, or a proposed action without evidence of progress.
+Prefer a specific upcoming operational milestone for this action. For milestone_date copy the exact
+calendar date or month and year from the recovery_driver excerpt only when it explicitly dates that
+future business improvement. Include the action, forward-looking wording and date in the same quote.
+Use "" for uncertain timing, reporting dates, financing deadlines, or unrelated events.
 Write for a non-specialist. Avoid acronyms, financial shorthand and jargon.
 Each known finding needs a short reason (at most 12 words) and a verbatim excerpt of 5 to 40 consecutive
 words from ONE source supporting it. Use empty strings for unknowns. No trades, URLs, returns or targets.
@@ -40,7 +46,47 @@ def review_schema():
                            "reason": {"type": "string"}, "evidence": {"type": "string"}},
             "required": ["status", "reason", "evidence"],
         }
+    driver = fields["recovery_driver"]
+    driver["properties"]["milestone_date"] = {"type": "string"}
+    driver["required"].append("milestone_date")
     return {"type": "object", "properties": fields, "required": list(fields), "additionalProperties": False}
+
+
+_MONTHS = "January February March April May June July August September October November December".split()
+
+
+def _milestone(driver, raw):
+    """Keep only an explicit, unambiguous date in the already matched SEC passage."""
+    if driver["status"] != "documented":
+        return
+    stamp = _clean(raw.get("milestone_date"))
+    quote = driver["evidence"]
+    if not stamp or stamp not in quote or len(re.findall(r"\b20\d\d\b", quote)) != 1:
+        return
+    before, _, after = quote.partition(stamp)
+    if not before.endswith(" ") or (after and after[0].isalnum()) or re.match(r"\s*[-–/]", after):
+        return
+    clause = re.split(r"[.;!?]", before)[-1]
+    if not re.search(r"\b(expect\w*|will|scheduled|plan\w*|anticipate\w*|on track|target\w*)\b", clause, re.I):
+        return
+    if re.search(r"\b(not|no|never|cancel\w*|delay\w*|postpon\w*|unlikely|uncertain\w*|"
+                 r"matur\w*|dividend\w*|conference|earnings|results|filing|fiscal|quarter|after|until|"
+                 r"meeting|debt|repay\w*|deadline|webcast|call)\b", quote, re.I):
+        return
+    match = re.fullmatch(r"([A-Za-z]+)\.? (?:(\d{1,2}),? )?(20\d\d)", stamp)
+    try:
+        if match:
+            name, day, year = match.groups()
+            month = next(i for i, m in enumerate(_MONTHS, 1) if name.title() in (m, m[:3]))
+            start = date(int(year), month, int(day or 1))
+            end = start if day else start.replace(day=monthrange(start.year, month)[1])
+        elif re.fullmatch(r"20\d\d-\d\d-\d\d", stamp):
+            start = end = date.fromisoformat(stamp)
+        else:
+            return
+    except (ValueError, StopIteration):
+        return
+    driver.update(milestone_date=stamp, earliest=start.isoformat(), latest=end.isoformat())
 
 
 def _clean(value):
@@ -72,6 +118,7 @@ def checked_review(parsed, documents, *, excerpt=False):
     docs = [(label, url, _clean(text)) for label, url, text in documents]
     checks = {key: _finding(raw.get(key), field["properties"]["status"]["enum"], docs)
               for key, field in review_schema()["properties"].items()}
+    _milestone(checks["recovery_driver"], raw.get("recovery_driver"))
     states = [checks[key]["status"] for key in TOPICS]
     setback = checks["setback"]["status"]
     if setback == "structural" or "risk" in states:

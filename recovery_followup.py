@@ -37,7 +37,7 @@ imply an earlier disclosure caused it. Distinguish reported operating results fr
 Assess whether a disclosed setback is time-limited or persistent. Give dated evidence; otherwise say unknown.
 Name a concrete checkpoint for recovery in 6–12 months, what would invalidate it and any missing evidence.
 Price and upside are calculated by code. Never state stock prices, price targets, return probabilities or
-buy/sell instructions. A 40% return requires its own valuation evidence. Do not imply safety or guaranteed survival.""" + "\n" + GUIDE
+buy/sell instructions. Any return requires its own valuation evidence. Do not imply safety or guaranteed survival.""" + "\n" + GUIDE
 
 def reserve(ledger, month, day, ticker, amount):
     if month != day[:7] or not 0<amount<=LIMIT:

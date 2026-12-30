@@ -326,7 +326,7 @@ def closing_trend(adjusted, calendar):
     position = "Below" if close < average else "Above" if close > average else "At"
     line = f"{position} {direction}50-day average (${average:,.2f})."
     return {"text": " ".join(filter(None, (pattern, line))), "falling": bool(falling),
-            "above_average": bool(close > average)}
+            "above_average": bool(close > average), "two_higher": bool(close > recent.iloc[-2] > recent.iloc[-3])}
 
 
 def bounce_status(bars, calendar, signal):
