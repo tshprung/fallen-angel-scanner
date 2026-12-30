@@ -1,7 +1,7 @@
 {
   "months": {
     "2026-11": 1683504,
-    "2026-12": 1634327
+    "2026-12": 1961699
   },
   "days": {
     "2026-11-23": [
@@ -74,7 +74,8 @@
     "2026-12-30": [
       "GWRE",
       "PLAB",
-      "AUGO"
+      "AUGO",
+      "BIRK"
     ]
   },
   "note": "Conservative USD 0.50 opening allowance used for earlier November recovery pilots. Values are USD millionths.",
@@ -158,7 +159,8 @@
     "f152688bce652398530aa358a8e96eb1d02aa2d62af7256bca674a85b483928d": "2026-12-30",
     "775a35d6ffe622530e9027dc84b6a42da66c9838106f5e51f67fb3d0dbbc792e": "2026-12-30",
     "d24857ab905afb42e3f2d5fd9e3977e55c78aa64f996907900f085df887fd398": "2026-12-30",
-    "344ae0b566c5eebafc355c2e880f4d3c97acb6701d66fac28decf1ed447ab00f": "2026-12-30"
+    "344ae0b566c5eebafc355c2e880f4d3c97acb6701d66fac28decf1ed447ab00f": "2026-12-30",
+    "884b1e33ed15aa19fd6006745419b7fcd08e7fa600f480cfa7b7ed64b4d03b44": "2026-12-30"
   },
   "metered": {
     "2026-12": {
