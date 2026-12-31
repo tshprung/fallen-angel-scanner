@@ -471,6 +471,8 @@ def brief_company(event, technical=None):
         verdict = "🔴 Elevated risk"
     elif external_risk:
         verdict = "🔴 Check external risk"
+    elif review and review["outlook"] == "Risk unverified":
+        verdict = "🟡 Risk unverified"
     elif price and reference and not has_room(price, reference):
         verdict = "🟡 Below 30% at old median"
     elif chart.get("falling"):
@@ -627,7 +629,7 @@ def compose_digest(directory, now, last_shown=None, business_lookup=None, releas
             if lead["ticker"] not in reviewed_tickers:
                 companies.setdefault(lead["ticker"], lead)
     count = len(companies)
-    parts = [f"<p>{session} US close · {coverage.get('requested',0)} screened · "
+    parts = [f"<p>{session} US close · {coverage.get('requested',0)} stocks tracked · "
              f"{len(coverage.get('gaps',{}))} data gaps.</p>"]
     if not count:
         parts.append("<p>No recovery setups or watchlist leads found.</p>")

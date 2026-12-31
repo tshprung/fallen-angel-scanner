@@ -107,16 +107,23 @@ def collect(symbols, end, cache):
     folder = Path(cache) / end.isoformat()
     folder.mkdir(parents=True, exist_ok=True)
     recovered = []
-    def fetch(symbol):
+    missing = f"No verified close for {end}"
+    def fetch(symbol, retry=False):
         path = folder / (symbol + ".json")
         try:
             if not re.fullmatch(r"[A-Z0-9][A-Z0-9.\-]{0,14}",symbol):
                 raise ValueError("Invalid symbol")
             if not path.exists():
-                bars = fetch_daily(symbol, end)
+                if retry:
+                    # Request a fresh, complete series. Never splice in a quote
+                    # from a different adjustment basis or change the scan window.
+                    bars = fetch_daily(symbol, end, lookback_days=441)
+                    bars = bars.loc[pd.Timestamp(end - timedelta(days=440)):]
+                else:
+                    bars = fetch_daily(symbol, end)
                 if (bars.empty or bars.index[-1].date() != end or pd.isna(bars.Close.iloc[-1])
                         or not np.isfinite(bars.Close.iloc[-1]) or bars.Close.iloc[-1] <= 0):
-                    raise ValueError(f"No verified close for {end}")
+                    raise ValueError(missing)
                 if bars.attrs.get("regular_close_recovered"):
                     recovered.append(symbol)
                 atomic_json(path, json.loads(bars.to_json(orient="split", date_format="iso")))
@@ -125,6 +132,17 @@ def collect(symbols, end, cache):
             return symbol, str(exc)[:180]
     with ThreadPoolExecutor(max_workers=6) as pool:
         gaps = {s:e for s,e in pool.map(fetch, sorted(set(symbols))) if e}
+        pending = [s for s, error in gaps.items() if error == missing]
+        # Bound work during a provider outage. Always retry the benchmark first.
+        pending.sort(key=lambda s: s != "SPY")
+        retries = pending[:150]
+        for symbol, error in pool.map(lambda s: fetch(s, retry=True), retries):
+            if error:
+                gaps[symbol] = error
+            else:
+                del gaps[symbol]
+        if retries:
+            print(f"Verified {sum(s not in gaps for s in retries)} of {len(retries)} retried closes on {end}")
     if recovered:
         print(f"Matched regular closing quotes for {len(recovered)} symbols on {end} (SPY: {'SPY' in recovered})")
     return folder, gaps

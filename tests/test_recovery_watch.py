@@ -52,6 +52,25 @@ def test_missing_sessions_and_distributions():
     assert not drop_events(h,h.index,h.index[0])
 
 
+def test_retry_only_missing_closes_once_with_full_validation(monkeypatch, tmp_path):
+    end = date(2026,12,15)
+    calls = []
+    def fetch(symbol, day, lookback_days=440):
+        assert day == end
+        calls.append((symbol,lookback_days))
+        if symbol == "INVALID":
+            raise ValueError("Invalid daily calendar")
+        if symbol == "GOOD" or (symbol == "RETRY" and lookback_days == 441):
+            return bars([40.,41.], "2026-12-14")
+        return bars([12.], "2026-12-14")
+    monkeypatch.setattr(recovery_prices, "fetch_daily", fetch)
+    folder,gaps = recovery_prices.collect(["INVALID","GOOD","RETRY","STALE"],end,tmp_path)
+    assert sorted(s for s,n in calls if n==441) == ["RETRY","STALE"]
+    assert len(calls) == 6 and set(gaps) == {"STALE","INVALID"}
+    assert not (folder/"STALE.json").exists()
+    assert recovery_prices.read_bars(folder,"RETRY").Close.tolist() == [40.,41.]
+
+
 def test_recovery_prices_ignore_only_distributions_outside_request(monkeypatch):
     def stamp(day):
         return int(datetime.fromisoformat(day + "T14:30:00+00:00").timestamp())
@@ -452,6 +471,17 @@ def test_watchlist_release_cutoff_cache_and_new_warning(monkeypatch):
     assert note["source"][1].endswith("/q.htm") and note["watch"] == "Check order volumes."
     assert "warning" in at("2025-08-12") and "change" not in at("2025-08-12")
     assert calls == ["CROX"]
+    cache["CROX"]["note"]["durability"] = {"outlook":"Structural risk","checks":{
+        "partner_bypass":{"status":"risk","reason":"Partners now sell directly.",
+                          "evidence":"We bought a new store."}}}
+    assert at("2025-08-10")["durability"]["outlook"] == "Risk unverified"
+    assert calls == ["CROX"]
+    def truncated(*args, **kwargs):
+        raise research.ReviewTruncated("AI review hit its length limit.")
+    monkeypatch.setattr(research,"model_call",truncated)
+    cache.clear()
+    assert "length limit" in at("2025-08-10")["review_gap"]
+    assert not cache
 
 
 @pytest.mark.parametrize("change", ["Buy this business.", "Sales missed by 55%.", ""])

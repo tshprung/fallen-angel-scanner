@@ -70,6 +70,25 @@ def test_repeats_with_material_changes_lead_the_email(update,phrase):
     assert "What changed" in text and phrase in text and "Still waiting" not in text
 
 
+def test_same_filing_changed_reading_and_truncated_review_are_labeled():
+    history = {}
+    source = ["Results · 2026-12-15","https://www.sec.gov/Archives/edgar/data/1/a.htm"]
+    row = lead("TEST",release_context={"source":source,"durability":{"checks":{
+        "partner_bypass":{"status":"risk","reason":"Partners now sell directly."}}}})
+    render(history,row)
+    row["release_context"] = {"source":source}
+    text,_ = render(history,row,session="2026-12-22")
+    assert "latest filing date is unchanged" in text
+    text,_ = render(history,dict(row,status="Research hold",brief="AI review hit its length limit.",
+                                review_gap="AI review hit its length limit."),session="2026-12-23")
+    assert "length limit</strong> · TEST" in text and "What changed" not in text
+    assert "TEST (pattern, hold)" in text and "hold was added" not in text
+    history["TEST"].update(verdict="Skip",reason="Rarely traded 40% higher")
+    text,_ = render(history,dict(row,status="Research hold",review_gap="Length limit"),session="2026-12-24")
+    assert "from Skip to Wait" not in text and "What changed" not in text
+    assert history["TEST"]["verdict"] == "Skip"
+
+
 def test_skip_returns_on_a_new_warning_and_then_disappears():
     history = {}
     row = lead("WEAK",negative_cash_flow=True)
