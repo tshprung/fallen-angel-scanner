@@ -1,7 +1,7 @@
 {
   "months": {
     "2026-11": 1683504,
-    "2026-12": 1995902
+    "2026-12": 2022810
   },
   "days": {
     "2026-11-23": [
@@ -82,7 +82,8 @@
       "WSM",
       "DAVE",
       "OLN",
-      "MLKN"
+      "MLKN",
+      "PRGS"
     ]
   },
   "note": "Conservative USD 0.50 opening allowance used for earlier November recovery pilots. Values are USD millionths.",
@@ -176,7 +177,8 @@
     "460f66ddb4ae6e34ebc1eb80d5b58831d64e5181f1f5062009670612a90c6a61": "2026-12-31",
     "55498e65aecaf117b0ba169db266b3600fda93c58b94b5fd0de3e2736088495d": "2026-12-31",
     "258e940f8febe44065e31d175d3ec5a569cea906084099ae7201720cedaf38bd": "2026-12-31",
-    "a856f84fa11219559d602d34ce68e8bb075f0cccefa93404c4dbb810963ac05a": "2026-12-31"
+    "a856f84fa11219559d602d34ce68e8bb075f0cccefa93404c4dbb810963ac05a": "2026-12-31",
+    "8787d3d67985e516ac4516827a12f57338bbfb49179985df1ad152dc174a0941": "2026-12-31"
   },
   "metered": {
     "2026-12": {
