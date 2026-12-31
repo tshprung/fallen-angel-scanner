@@ -111,6 +111,32 @@ def _finding(raw, options, documents):
     return unknown
 
 
+def check_risk_evidence(review):
+    """Keep unsupported warnings out of the shortlist and out of factual claims.
+
+    Apply to cached excerpts too. Matching a mechanism is necessary for these
+    interpretations but cannot prove the model's reading of a filing.
+    """
+    checks = review.get("checks", {})
+    for key, claim, support in (
+        ("partner_bypass", r"direct|bypass|cut out|disintermediat",
+         r"direct|bypass|cut out|disintermediat|without intermedi|own channel|own platform"),
+        ("technology_relevance", r"erod|erosion|displac|substitut|replac|obsol",
+         r"erod|erosion|displac|substitut|replac|obsol|los[est]|declin|compet|disrupt|adverse"),
+        ("regulatory_direction", r"\bcosts?\b|margin",
+         r"\bcosts?\b|margin|expens|profit|increas|impos|duties|surcharge"),
+    ):
+        item = checks.get(key, {})
+        if (item.get("status") == "risk" and re.search(claim, item.get("reason", ""), re.I)
+                and not re.search(support, item.get("evidence", ""), re.I)):
+            checks[key] = dict(status="unverified", source=item.get("source"),
+                               evidence=item.get("evidence"))
+    states = {c.get("status") for c in checks.values()}
+    if "unverified" in states and not states.intersection({"risk", "structural"}):
+        review["outlook"] = "Risk unverified"
+    return review
+
+
 def checked_review(parsed, documents, *, excerpt=False):
     """Match quotes inside individual documents. Matching cannot certify the model's interpretation."""
     raw = parsed.get("durability")
@@ -127,7 +153,8 @@ def checked_review(parsed, documents, *, excerpt=False):
         outlook = "Possibly temporary"
     else:
         outlook = "Duration unknown"
-    return {"outlook": outlook, "checks": checks, "scope": "release excerpt" if excerpt else "filings"}
+    return check_risk_evidence({"outlook": outlook, "checks": checks,
+                                "scope": "release excerpt" if excerpt else "filings"})
 
 
 def review_lines(review):
@@ -140,6 +167,9 @@ def review_lines(review):
     missing = []
     for key, label in TOPICS.items():
         item = checks[key]
+        if item["status"] == "unverified":
+            lines.append(f"{label} — The cited text does not establish this risk.")
+            continue
         if item["status"] == "unknown":
             missing.append(label.lower())
             continue

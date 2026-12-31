@@ -68,6 +68,8 @@ def assessment(row):
         return "Wait", "Check external risk"
     if history_band(row) < 0:
         return "Skip", "Rarely traded 40% higher"
+    if review.get("outlook") == "Risk unverified":
+        return "Wait", "Risk unverified"
     if note.get("debt_update") or not price or not prior or history.get("elevated"):
         return "Wait", "More evidence needed"
     if not driver:
@@ -181,6 +183,8 @@ def story(row, technical=None, *, updates=(), pattern=False, window=None):
     if updates:
         title += " · " + ("Your price pattern" if pattern else "Outside your pattern")
         parts.extend(updates[:2])
+    if reason == "Risk unverified":
+        parts.append("The cited filing doesn’t establish the risk flagged by AI")
     if window == "near":
         stamp = review["checks"]["recovery_driver"]["milestone_date"]
         title += f" · +30% needs ${price*1.3:,.2f}"
@@ -206,7 +210,8 @@ def story(row, technical=None, *, updates=(), pattern=False, window=None):
         else:
             parts.append(operating_line(context, summary, note))
     elif held:
-        parts.append(note.get("warning") or row.get("hold") or row.get("brief") or "Review required.")
+        if not row.get("review_gap"):
+            parts.append(note.get("warning") or row.get("hold") or row.get("brief") or "Review required.")
         if row.get("newer_results") and note.get("change"):
             parts.append(note["change"])
         if row.get("newer_results"):
@@ -231,7 +236,7 @@ def story(row, technical=None, *, updates=(), pattern=False, window=None):
             parts.append(summary["risk"])
         elif not risks and not external and not row.get("negative_cash_flow"):
             parts.append(debt_line(context))
-        if driver and verdict != "Skip" and not external:
+        if driver and verdict != "Skip" and not external and reason != "Risk unverified":
             parts.append(driver)
         if (verdict != "Skip" or summary) and not external:
             checkpoint = summary.get("checkpoint") or note.get("watch") or context.get("watch")
@@ -262,12 +267,12 @@ def story(row, technical=None, *, updates=(), pattern=False, window=None):
         parts.append("Sales fell for two years and again in the latest quarter.")
     if reason == "Structural risk" and not risks:
         parts.append("The business faces a lasting risk.")
-    if not held and not summary and not note.get("change") and not review and not risks:
+    if not held and not summary and not note.get("change") and not review and not risks and not note.get("review_gap"):
         parts.append("Filings unreviewed.")
     links = {}
     sources = [note.get("source"), note.get("notice"), *row.get("sources", [])[:2]]
     for item in (review.get("checks") or {}).values():
-        if item.get("status") in ("risk", "structural", "documented"):
+        if item.get("status") in ("risk", "structural", "documented", "unverified"):
             sources.append(item.get("source"))
     for source in sources:
         if source and source[1].startswith("https://www.sec.gov/Archives/edgar/data/"):
@@ -282,5 +287,5 @@ def story(row, technical=None, *, updates=(), pattern=False, window=None):
     explain = held or reason in ("Structural risk", "Check external risk", "Second tier",
                                  "No clear reason for recovery yet", "Incomplete checks")
     conclusion = ("Now " if updates else "") + verdict + (" — " + reason if explain else "")
-    return (f"<p><b>{escape(title)}</b> — {body} <strong>{conclusion}.</strong>"
+    return (f"<p><b>{escape(title)}</b> — " + (body + " " if body else "") + f"<strong>{conclusion}.</strong>"
             + (f" <small>{links_html}</small>" if links_html else "") + "</p>")

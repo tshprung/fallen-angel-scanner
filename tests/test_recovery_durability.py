@@ -75,6 +75,27 @@ def test_any_persistent_threat_overrides_temporary_and_never_clears_a_hold(topic
         assert "Research hold" in body and "Structural risk" not in body
 
 
+@pytest.mark.parametrize("topic,reason,excerpt", [
+    ("partner_bypass","Partners may sell directly to customers.",
+     "Signed agreement to acquire one additional independent furniture store."),
+    ("technology_relevance","New tools could erode our advantage.",
+     "Technological developments and our ability to develop new products."),
+    ("regulatory_direction","Tariffs raised costs.","The tariff environment has changed over the last year."),
+])
+def test_unsubstantiated_mechanism_stays_blocked_without_claiming_a_structural_threat(topic,reason,excerpt):
+    from recovery_digest import assessment, story
+    data = answer()
+    data["durability"][topic] = dict(status="risk",reason=reason,evidence=excerpt)
+    docs = [*DOCS,(*SOURCE,excerpt)]
+    review = checked_review(data, docs)
+    row = dict(ticker="ABC",durability=review)
+    assert assessment(row) == ("Wait","Risk unverified")
+    assert reason not in story(row) and reason not in brief_company(row)
+    assert "doesn’t establish" in story(row)
+    data["durability"]["setback"]["status"] = "structural"
+    assert assessment(dict(row,durability=checked_review(data,docs)))[0] == "Skip"
+
+
 def test_watchlist_can_flag_bypass_without_claiming_full_review():
     data = dict(answer(), change="", change_evidence="", watch="", watch_evidence="")
     data["durability"]["partner_bypass"] = dict(status="risk", reason=DIRECT, evidence=DIRECT)
@@ -128,6 +149,34 @@ def test_dated_review_flows_to_both_email_formats_and_artifact(tmp_path, monkeyp
     output = json.loads((tmp_path/"digest.json").read_text(encoding="utf-8"))
     item = output["rows"][0]["durability"]["checks"]["partner_bypass"]
     assert item["evidence"] == DIRECT and item["source"] == list(evidence[-1])
+
+
+def test_partial_review_billed_once_and_kept_on_hold(monkeypatch):
+    class Wallet:
+        ledger = {"months":{}, "days":{}}
+        def change(self, operation):
+            operation(self.ledger)
+    calls = []
+    class Response:
+        def raise_for_status(self): pass
+        def json(self):
+            return dict(status="incomplete",incomplete_details={"reason":"max_output_tokens"},
+                        output=[],service_tier="flex",usage=dict(input_tokens=100,output_tokens=3000))
+    def send(url, **kwargs):
+        calls.append(kwargs["json"]["max_output_tokens"])
+        assert list(Wallet.ledger["months"].values())[0] >= 2*3000*research.RATES[research.REVIEW_MODEL][1]
+        return Response()
+    monkeypatch.setattr(research, "Wallet", Wallet)
+    monkeypatch.setattr(research.requests, "post", send)
+    monkeypatch.setenv("OPENAI_API_KEY","fake")
+    wallet = Wallet()
+    with pytest.raises(research.ReviewTruncated):
+        research.model_call(research.REVIEW_MODEL, "Test", "ABC", wallet, "id")
+    with pytest.raises(research.SourceUnavailable,match="already attempted"):
+        research.model_call(research.REVIEW_MODEL, "Test", "ABC", wallet, "id")
+    assert calls == [3000]
+    assert list(wallet.ledger["months"].values()) == [22625]
+    assert research.DRAFT_OUTPUT == 1500
 
 
 @pytest.mark.parametrize("model,fields", [(research.MODEL, research.NOTE_FIELDS), (research.REVIEW_MODEL, None)])

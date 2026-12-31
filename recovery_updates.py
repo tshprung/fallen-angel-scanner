@@ -15,6 +15,7 @@ def snapshot(row, session, technical=None):
     # Compare dates and categories, never the phrasing of regenerated summaries.
     dates = [day for pair in sources if pair for day in re.findall(r"\d{4}-\d{2}-\d{2}", pair[0])]
     return dict(session=session, verdict=verdict, reason=reason,
+                review_gap=bool(row.get("review_gap") or note.get("review_gap")),
                 window=review_window(row, session), pattern=matches_pattern(row),
                 drop30=row.get("drop", 0) <= -30, quarter=context.get("quarter"),
                 filing=max(dates, default=None), driver=bool(driver), risk=bool(risks),
@@ -59,13 +60,21 @@ def changes(previous, current, row):
         if abs(move) >= .10 - 1e-9:
             updates.append(f"The adjusted price {'rose' if move > 0 else 'fell'} {abs(move):.1%} since {previous['session']}")
     old, new = previous["verdict"], current["verdict"]
-    if current["reason"] == "Research hold" and previous["reason"] != "Research hold":
+    if (old != new and current["filing"] and current["filing"] == previous.get("filing")
+            and current["quarter"] == previous.get("quarter")
+            and current["risk"] != previous.get("risk") and not current["review_gap"]):
+        updates.insert(0, "AI assessment changed. The latest filing date is unchanged")
+    if current["reason"] == "Research hold" and previous["reason"] != "Research hold" and not row.get("review_gap"):
         updates.append("A research hold was added")
     elif current["reason"] == "Check external risk" and previous["reason"] != current["reason"]:
         if not any(line.startswith("New outside warning") for line in updates):
             updates.append("An outside source flagged a risk")
     elif previous["reason"] == "Research hold" and current["reason"] != "Research hold" and not updates:
         updates.append("The previous hold no longer appears in this review")
+    elif current["review_gap"] and new == "Wait":
+        # Missing research cannot be evidence of an improvement since a Skip.
+        if old in ("Interesting", "Possible") and not updates:
+            updates.append("Previous assessment could not be verified")
     elif old != new and not updates:
         updates.append(f"The assessment changed from {old} to {new}")
     elif previous.get("falling") and (row.get("closing_trend") or {}).get("above_average"):
@@ -137,8 +146,10 @@ def sections(companies, support, session, history):
         groups[group].append(story(row, technical, updates=updates, pattern=pattern, window=window))
 
     parts = []
+    incomplete = [escape(ticker) for ticker, row in companies.items()
+                  if row.get("review_gap") or (row.get("release_context") or {}).get("review_gap")]
     if companies and not any(r["digest_update"]["window"] == "near" for r in companies.values()):
-        parts.append("<p>No stock passed the 2–3 month checks.</p>")
+        parts.append("<p>No stock passed the 2–3 month checks with the evidence available.</p>")
     for heading, stories in groups.items():
         if stories:
             parts.append(f"<h2>{heading}</h2>")
@@ -149,4 +160,6 @@ def sections(companies, support, session, history):
         parts.append("<p><strong>Still waiting</strong> · " + ", ".join(waiting) + "</p>")
     if skips:
         parts.append("<p><strong>New skips</strong> · " + ", ".join(skips) + "</p>")
+    if incomplete:
+        parts.append("<p><strong>AI review hit its length limit</strong> · " + ", ".join(incomplete) + "</p>")
     return parts, visible
