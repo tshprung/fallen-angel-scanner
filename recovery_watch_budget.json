@@ -1,7 +1,7 @@
 {
   "months": {
     "2026-11": 1683504,
-    "2026-12": 1779540
+    "2026-12": 1880992
   },
   "days": {
     "2026-11-23": [
@@ -78,7 +78,8 @@
       "BIRK"
     ],
     "2026-12-31": [
-      "CRK"
+      "CRK",
+      "WSM"
     ]
   },
   "note": "Conservative USD 0.50 opening allowance used for earlier November recovery pilots. Values are USD millionths.",
@@ -166,7 +167,8 @@
     "884b1e33ed15aa19fd6006745419b7fcd08e7fa600f480cfa7b7ed64b4d03b44": "2026-12-30",
     "f1d96cc1e4ea36a36448505c4087a3d0c152371c8b032223501beed191e243b1": "2026-12-30",
     "d0ee7838339d41c1f0c8bb5ab9ce29d36e97b0486fdbecad16dad2ffdf0ba419": "2026-12-31",
-    "f091a458103906711567561009a19bd8584a5c7065e1c86b45d3a23345fcd368": "2026-12-31"
+    "f091a458103906711567561009a19bd8584a5c7065e1c86b45d3a23345fcd368": "2026-12-31",
+    "4328bd7b1d7e86e49332890e7583c4bba5e790c061cf9103d22520394c606fb2": "2026-12-31"
   },
   "metered": {
     "2026-12": {
