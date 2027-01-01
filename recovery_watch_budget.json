@@ -2,7 +2,7 @@
   "months": {
     "2026-11": 1683504,
     "2026-12": 2190933,
-    "2027-01": 404987
+    "2027-01": 732359
   },
   "days": {
     "2026-11-23": [
@@ -94,7 +94,8 @@
       "CRK",
       "M",
       "DAVE",
-      "PRGS"
+      "PRGS",
+      "LZB"
     ]
   },
   "note": "Conservative USD 0.50 opening allowance used for earlier November recovery pilots. Values are USD millionths.",
@@ -207,7 +208,8 @@
     "d9b5ac625f9f5861ee61a7f065b01029541f14a2d912c1b47562f81ae08c82c0": "2027-01-01",
     "6a54e4ed69b0b47ac0f9158c2edd1b9492e79580600c3fc636866ccd5f0f7c15": "2027-01-01",
     "7b0c2e52694619478872d9550d8f06378a39d0ce2dbd6e063ea48afea6b971e8": "2027-01-01",
-    "40fd644b5eee55a715e47bb269db94304d29681f10549ea21c003a32c37d628b": "2027-01-01"
+    "40fd644b5eee55a715e47bb269db94304d29681f10549ea21c003a32c37d628b": "2027-01-01",
+    "ed12e115f0b884c42372d57f65c9eb559d50a45e5b00c861216a8dc833dfb860": "2027-01-01"
   },
   "metered": {
     "2026-12": {
