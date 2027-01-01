@@ -2,7 +2,7 @@
   "months": {
     "2026-11": 1683504,
     "2026-12": 2190933,
-    "2027-01": 68365
+    "2027-01": 170408
   },
   "days": {
     "2026-11-23": [
@@ -91,7 +91,8 @@
       "DKNG"
     ],
     "2027-01-01": [
-      "CRK"
+      "CRK",
+      "M"
     ]
   },
   "note": "Conservative USD 0.50 opening allowance used for earlier November recovery pilots. Values are USD millionths.",
@@ -196,7 +197,8 @@
     "c23274f89ab041191c59ed9f40a4e759dc20955f9435be882c102a10b4d7f35a": "2026-12-31",
     "e58c2ce6942ac90060c4d94100e7aa8f7838d67a00444416c43a7ff1cea8108d": "2026-12-31",
     "da81bb87f5c912e54b1c8b37301c03e6095a538880463180e636cd291663a0fb": "2027-01-01",
-    "7f0c4d164d072d04fc42e070bd39e3626aa2cdeb75c8722bd446b0439bdd4961": "2027-01-01"
+    "7f0c4d164d072d04fc42e070bd39e3626aa2cdeb75c8722bd446b0439bdd4961": "2027-01-01",
+    "1ad17575f32adf6e9460e41760814b01e4c203c3d88001972d3c21dd48447a10": "2027-01-01"
   },
   "metered": {
     "2026-12": {
